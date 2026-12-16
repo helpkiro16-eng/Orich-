@@ -199,9 +199,38 @@
 
       <div class="card">
         <h3>توليد الجدول (أيام عادية أو عطلة)</h3>
-        <select id="dayType"><option value="normal">📚 جدول أيام الدراسة العادية</option><option value="holiday">🌴 جدول أيام العطلة</option></select>
-        <div class="row"><div style="flex:1"><small>الاستيقاظ:</small><input type="time" id="wakeTime" value="07:30"></div><div style="flex:1"><small>النوم:</small><input type="time" id="sleepTime" value="23:00"></div></div>
-        <div class="row"><div style="flex:1"><small>ساعات الراحة:</small><input type="number" id="restHours" value="3" min="1" max="10"></div><div style="flex:1"><small>عدد الأيام:</small><input type="number" id="planDays" value="7" min="1" max="30"></div></div>
+        <select id="dayType" onchange="toggleFriendOptions()">
+          <option value="normal">📚 جدول أيام الدراسة العادية</option>
+          <option value="holiday">🌴 جدول أيام العطلة</option>
+          <option value="friend_normal">👭 جدول صديقتي - أيام عادية</option>
+          <option value="friend_holiday">👭 جدول صديقتي - أيام العطل</option>
+        </select>
+
+        <div id="myScheduleInputs">
+          <div class="row"><div style="flex:1"><small>الاستيقاظ:</small><input type="time" id="wakeTime" value="07:30"></div><div style="flex:1"><small>النوم:</small><input type="time" id="sleepTime" value="23:00"></div></div>
+          <div class="row"><div style="flex:1"><small>ساعات الاستراحة (1 إلى 3):</small><input type="number" id="restHours" value="2" min="1" max="3"></div><div style="flex:1"><small>عدد الأيام:</small><input type="number" id="planDays" value="7" min="1" max="30"></div></div>
+        </div>
+
+        <div id="friendScheduleInputs" style="display:none; background:#fcf7fe; padding:10px; border-radius:14px; border:1px solid #eadfeb; margin-bottom:10px;">
+          <div class="row"><div style="flex:1"><small>الاستيقاظ:</small><input type="time" id="fWake" value="06:30"></div><div style="flex:1"><small>عدد الأيام:</small><input type="number" id="fDays" value="7" min="1" max="30"></div></div>
+          <div id="fSchoolRow" class="row"><div style="flex:1"><small>بداية المدرسة:</small><input type="time" id="fSchoolStart" value="08:00"></div><div style="flex:1"><small>العودة للمنزل:</small><input type="time" id="fSchoolEnd" value="14:00"></div></div>
+          <div class="row"><div style="flex:1"><small>حصص إضافية (من):</small><input type="time" id="fExtraStart"></div><div style="flex:1"><small>حصص إضافية (إلى):</small><input type="time" id="fExtraEnd"></div></div>
+          <div class="row">
+            <div style="flex:1"><small>القيلولة:</small>
+              <select id="fNap">
+                <option value="0">بدون قيلولة</option>
+                <option value="30">نصف ساعة (30 د)</option>
+                <option value="60" selected>ساعة واحدة (60 د)</option>
+              </select>
+            </div>
+            <div style="flex:1"><small>عدد الوجبات (أقصى 3):</small><input type="number" id="fMeals" value="2" min="1" max="3"></div>
+          </div>
+          <div class="row">
+            <div style="flex:1"><small>مساعدة والدتها (أقصى 2 س):</small><input type="number" id="fMomHelp" value="1" min="0" max="2" step="0.5"></div>
+            <div style="flex:1"><small>ساعات الاستراحة (1 إلى 3):</small><input type="number" id="fRestHours" value="2" min="1" max="3"></div>
+          </div>
+        </div>
+
         <button class="btn-primary full" onclick="generateStudyPlan()">✨ اقترح الجدول الآن</button>
         <div id="dailyProgressBox" style="display:none; margin-top:10px;">
           <div style="display:flex; justify-content:space-between; font-size:14px;"><strong>نسبة إنجاز الجدول:</strong><span id="dailyProgressText" class="num">0%</span></div>
@@ -221,7 +250,6 @@
       </div>
       <div class="card"><h3>سجل الواجبات (محفوظ للأبد)</h3><div id="homeworkList"></div></div>
     </section>
-
     <section id="study-quiz" class="section">
       <div class="card" id="qBankSetupCard">
         <h3>أضيفي سؤالاً وجوابه لبنك الأسئلة</h3>
@@ -523,12 +551,26 @@
     }).join('');
   }
 
+  function timeToMins(tStr) {
+    if (!tStr) return null;
+    const p = tStr.split(':');
+    return parseInt(p[0]) * 60 + parseInt(p[1]);
+  }
+
   function fmtTime(mins) {
     let h = Math.floor(mins / 60) % 24;
     let m = mins % 60;
     let ampm = h >= 12 ? 'م' : 'ص';
     let h12 = h % 12 === 0 ? 12 : h % 12;
     return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
+  }
+
+  function toggleFriendOptions() {
+    const dt = document.getElementById('dayType').value;
+    const isFriend = dt.startsWith('friend');
+    document.getElementById('myScheduleInputs').style.display = isFriend ? 'none' : 'block';
+    document.getElementById('friendScheduleInputs').style.display = isFriend ? 'block' : 'none';
+    document.getElementById('fSchoolRow').style.display = (dt === 'friend_normal') ? 'flex' : 'none';
   }
 
   function updateScheduleProgress() {
@@ -540,66 +582,109 @@
     document.getElementById('dailyProgressBar').style.width = pct + '%';
     document.getElementById('dailyProgressText').innerText = pct + '% (' + checked + '/' + boxes.length + ')';
   }
-
   function generateStudyPlan() {
     if (!subjects.length) { alert('أضيفي مادة واحدة على الأقل أولاً!'); return; }
     const dayType = document.getElementById('dayType').value;
-    const days = parseInt(document.getElementById('planDays').value) || 7;
-    const wakeParts = document.getElementById('wakeTime').value.split(':');
-    const sleepParts = document.getElementById('sleepTime').value.split(':');
-    let wakeMins = parseInt(wakeParts[0]) * 60 + parseInt(wakeParts[1]);
-    let sleepMins = parseInt(sleepParts[0]) * 60 + parseInt(sleepParts[1]);
-    if (sleepMins <= wakeMins) sleepMins += 24 * 60;
+    const isFriend = dayType.startsWith('friend');
+    const days = isFriend ? (parseInt(document.getElementById('fDays').value) || 7) : (parseInt(document.getElementById('planDays').value) || 7);
+
+    let rawRest = isFriend ? parseFloat(document.getElementById('fRestHours').value) : parseFloat(document.getElementById('restHours').value);
+    if (isNaN(rawRest) || rawRest < 1) rawRest = 1;
+    if (rawRest > 3) rawRest = 3;
+    if (isFriend) document.getElementById('fRestHours').value = rawRest;
+    else document.getElementById('restHours').value = rawRest;
+    const restMins = Math.round(rawRest * 60);
 
     const prioOrder = { red: 1, yellow: 2, green: 3, blue: 4, purple: 5 };
     const sorted = [...subjects].sort(function(a, b) { return prioOrder[a.prio] - prioOrder[b.prio]; });
+    const remPages = sorted.map(function(s) { return s.pages; });
+    const appearances = sorted.map(function() { return 0; });
+
+    for (let d = 1; d <= days; d++) {
+      let i1 = ((d - 1) * 2) % sorted.length;
+      appearances[i1]++;
+      if (sorted.length > 1) {
+        let i2 = ((d - 1) * 2 + 1) % sorted.length;
+        appearances[i2]++;
+      }
+    }
+
     const container = document.getElementById('generatedSchedule');
     container.innerHTML = '';
 
     for (let d = 1; d <= days; d++) {
-      const sub1 = sorted[((d - 1) * 2) % sorted.length];
-      const sub2 = sorted.length > 1 ? sorted[((d - 1) * 2 + 1) % sorted.length] : sub1;
-      const pages1 = Math.max(1, Math.ceil(sub1.pages / days));
-      const pages2 = Math.max(1, Math.ceil(sub2.pages / days));
-      let rows = [];
-      let cur = dayType === 'normal' ? (7 * 60 + 30) : wakeMins;
+      let i1 = ((d - 1) * 2) % sorted.length;
+      let i2 = sorted.length > 1 ? (((d - 1) * 2 + 1) % sorted.length) : i1;
+      let p1 = appearances[i1] > 0 ? Math.min(remPages[i1], Math.ceil(remPages[i1] / appearances[i1])) : 0;
+      remPages[i1] -= p1;
+      appearances[i1]--;
 
-      if (dayType === 'normal') {
-        rows.push({ t: fmtTime(cur) + ' - 1:00 م', task: '🏫 الدوام في المدرسة' });
-        cur = 13 * 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🛋️ استراحة الجلوس بعد المدرسة' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الغداء' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '😴 قيلولة' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sub1.name + ' - ' + pages1 + ' صفحة' });
-        cur += 90;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '💐 مساعدة أمي' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '📱 استراحة على الهاتف' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sub2.name + ' - ' + pages2 + ' صفحة' });
-        cur += 90;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة العشاء' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '📱 استراحة ختامية على الهاتف' });
+      let p2 = 0;
+      if (sorted.length > 1 && appearances[i2] > 0) {
+        p2 = Math.min(remPages[i2], Math.ceil(remPages[i2] / appearances[i2]));
+        remPages[i2] -= p2;
+        appearances[i2]--;
+      }
+
+      let rows = [];
+      let restPart1 = Math.floor(restMins / 2);
+      let restPart2 = restMins - restPart1;
+
+      if (!isFriend) {
+        let wakeMins = timeToMins(document.getElementById('wakeTime').value);
+        let cur = dayType === 'normal' ? (7 * 60 + 30) : wakeMins;
+        if (dayType === 'normal') {
+          rows.push({ t: fmtTime(cur) + ' - 1:00 م', task: '🏫 الدوام في المدرسة' });
+          cur = 13 * 60;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🛋️ استراحة الجلوس بعد المدرسة' }); cur += 60;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الغداء' }); cur += 60;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '😴 قيلولة' }); cur += 60;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); cur += 90;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '💐 مساعدة أمي' }); cur += 60;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + restPart1), task: '📱 استراحة على الهاتف (' + restPart1 + ' د)' }); cur += restPart1;
+          if (sorted.length > 1) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i2].name + ' - ' + p2 + ' صفحة' }); cur += 90; }
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة العشاء' }); cur += 60;
+          if (restPart2 > 0) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + restPart2), task: '📱 استراحة ختامية (' + restPart2 + ' د)' }); }
+        } else {
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الإفطار' }); cur += 60;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); cur += 90;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '💐 مساعدة أمي' }); cur += 60;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '😴 قيلولة' }); cur += 60;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الغداء' }); cur += 60;
+          if (sorted.length > 1) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i2].name + ' - ' + p2 + ' صفحة' }); cur += 90; }
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + restMins), task: '📱 استراحة حرة (' + rawRest + ' ساعة)' }); cur += restMins;
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '📖 مراجعة خفيفة وتثبيت المعلومات' });
+        }
       } else {
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الإفطار' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sub1.name + ' - ' + pages1 + ' صفحة' });
-        cur += 90;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '💐 مساعدة أمي' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '😴 قيلولة' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الغداء' });
-        cur += 60;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sub2.name + ' - ' + pages2 + ' صفحة' });
-        cur += 90;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 120), task: '📱 استراحة على الهاتف' });
-        cur += 120;
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '📖 مراجعة خفيفة وتثبيت المعلومات' });
+        let cur = timeToMins(document.getElementById('fWake').value) || 420;
+        let napMins = parseInt(document.getElementById('fNap').value) || 0;
+        let meals = Math.min(3, Math.max(1, parseInt(document.getElementById('fMeals').value) || 2));
+        let momMins = Math.min(120, Math.max(0, Math.round((parseFloat(document.getElementById('fMomHelp').value) || 0) * 60)));
+        let exStart = timeToMins(document.getElementById('fExtraStart').value);
+        let exEnd = timeToMins(document.getElementById('fExtraEnd').value);
+
+        if (dayType === 'friend_normal') {
+          let scStart = timeToMins(document.getElementById('fSchoolStart').value) || 480;
+          let scEnd = timeToMins(document.getElementById('fSchoolEnd').value) || 840;
+          if (scStart > cur) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(scStart), task: '🌅 الاستيقاظ والتجهيز للمدرسة' }); }
+          rows.push({ t: fmtTime(scStart) + ' - ' + fmtTime(scEnd), task: '🏫 الدوام في المدرسة' });
+          cur = scEnd;
+        }
+        if (meals >= 1) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 45), task: '🍽️ الوجبة الأولى' }); cur += 45; }
+        if (napMins > 0) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + napMins), task: '😴 قيلولة (' + napMins + ' دقيقة)' }); cur += napMins; }
+        if (exStart !== null && exEnd !== null && exEnd > exStart) {
+          if (exStart > cur) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(exStart), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); }
+          else { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 75), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); }
+          rows.push({ t: fmtTime(exStart) + ' - ' + fmtTime(exEnd), task: '📚 حصص دراسية إضافية' });
+          cur = Math.max(cur + 75, exEnd);
+        } else {
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); cur += 90;
+        }
+        if (meals >= 2) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 45), task: '🍽️ الوجبة الثانية' }); cur += 45; }
+        if (momMins > 0) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + momMins), task: '💐 مساعدة والدتها' }); cur += momMins; }
+        if (sorted.length > 1) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i2].name + ' - ' + p2 + ' صفحة' }); cur += 90; }
+        if (meals >= 3) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 45), task: '🍽️ الوجبة الثالثة' }); cur += 45; }
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + restMins), task: '📱 استراحة حرة (' + rawRest + ' ساعة)' });
       }
 
       const titleDiv = document.createElement('div');
@@ -641,6 +726,7 @@
     document.getElementById('dailyProgressBox').style.display = 'block';
     updateScheduleProgress();
   }
+
   function addHomework() {
     const title = document.getElementById('hwTitle').value.trim();
     const deadline = document.getElementById('hwDeadline').value;
@@ -709,7 +795,6 @@
       renderQBank();
     }
   }
-
   function buildQuizUI(list) {
     currentQuiz = list;
     quizSubmitted = false;
