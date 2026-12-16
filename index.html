@@ -216,13 +216,9 @@
           <div id="fSchoolRow" class="row"><div style="flex:1"><small>بداية المدرسة:</small><input type="time" id="fSchoolStart" value="08:00"></div><div style="flex:1"><small>العودة للمنزل:</small><input type="time" id="fSchoolEnd" value="14:00"></div></div>
           
           <div style="background:white; padding:8px; border-radius:10px; border:1px solid #eadfeb; margin-bottom:9px;">
-            <small style="font-weight:bold; color:var(--primary);">📚 الحصص الإضافية (يمكنكِ إضافة أي عدد):</small>
-            <div class="row" style="margin-top:4px;">
-              <div style="flex:1"><small>من:</small><input type="time" id="fExtraStart"></div>
-              <div style="flex:1"><small>إلى:</small><input type="time" id="fExtraEnd"></div>
-            </div>
-            <button type="button" class="btn-outline" style="width:100%; font-size:13px;" onclick="addFriendExtraClass()">+ إضافة هذه الحصة</button>
-            <div id="friendExtraList" style="margin-top:6px;"></div>
+            <small style="font-weight:bold; color:var(--primary);">📚 كم حصة إضافية لديكِ؟ (اكتبي العدد):</small>
+            <input type="number" id="fExtraCount" value="0" min="0" max="10" oninput="renderFriendExtraInputs()" onchange="renderFriendExtraInputs()" style="margin-top:4px;">
+            <div id="friendExtraInputsContainer"></div>
           </div>
 
           <div class="row">
@@ -447,7 +443,6 @@
     });
     document.getElementById('weekTopProd').innerText = topName;
   }
-
   let gamify = JSON.parse(localStorage.getItem('orchid_gamify')) || { points: 0, streak: 0, shields: 0, weeklyBreaks: 3, ownedBreaks: 0, lastBreakDate: '', title: 'طالبة مجتهدة ✨' };
   let homeworks = JSON.parse(localStorage.getItem('orchid_hw')) || [];
   let commitments = JSON.parse(localStorage.getItem('orchid_commitments')) || {};
@@ -575,27 +570,20 @@
     return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
   }
 
-  let friendExtraClasses = [];
-  function addFriendExtraClass() {
-    const s = timeToMins(document.getElementById('fExtraStart').value);
-    const e = timeToMins(document.getElementById('fExtraEnd').value);
-    if (s === null || e === null || e <= s) { alert('حددي وقت بداية ونهاية صحيح للحصة!'); return; }
-    friendExtraClasses.push({ start: s, end: e });
-    friendExtraClasses.sort(function(a, b) { return a.start - b.start; });
-    document.getElementById('fExtraStart').value = '';
-    document.getElementById('fExtraEnd').value = '';
-    renderFriendExtraClasses();
-  }
-
-  function removeFriendExtraClass(idx) {
-    friendExtraClasses.splice(idx, 1);
-    renderFriendExtraClasses();
-  }
-
-  function renderFriendExtraClasses() {
-    document.getElementById('friendExtraList').innerHTML = friendExtraClasses.map(function(c, idx) {
-      return '<div class="item-row" style="padding:5px 0; font-size:13px;"><span>📚 حصة ' + (idx + 1) + ': <strong class="num">' + fmtTime(c.start) + ' - ' + fmtTime(c.end) + '</strong></span><button type="button" class="btn-outline" style="padding:1px 7px; color:#dc2626; border-color:#dc2626;" onclick="removeFriendExtraClass(' + idx + ')">✕</button></div>';
-    }).join('');
+  function renderFriendExtraInputs() {
+    const count = Math.min(10, Math.max(0, parseInt(document.getElementById('fExtraCount').value) || 0));
+    const container = document.getElementById('friendExtraInputsContainer');
+    let html = '';
+    for (let i = 1; i <= count; i++) {
+      html += '<div style="margin-top:6px; padding-top:6px; border-top:1px dashed #eadfeb;">' +
+        '<small style="color:var(--primary); font-weight:bold;">الحصة الإضافية (' + i + '):</small>' +
+        '<div class="row">' +
+          '<div style="flex:1"><small>من:</small><input type="time" id="fExStart_' + i + '"></div>' +
+          '<div style="flex:1"><small>إلى:</small><input type="time" id="fExEnd_' + i + '"></div>' +
+        '</div>' +
+      '</div>';
+    }
+    container.innerHTML = html;
   }
 
   function toggleFriendOptions() {
@@ -694,6 +682,21 @@
         let meals = Math.min(3, Math.max(1, parseInt(document.getElementById('fMeals').value) || 2));
         let momMins = Math.min(120, Math.max(0, Math.round((parseFloat(document.getElementById('fMomHelp').value) || 0) * 60)));
 
+        let extraList = [];
+        const exCount = Math.min(10, Math.max(0, parseInt(document.getElementById('fExtraCount').value) || 0));
+        for (let k = 1; k <= exCount; k++) {
+          const sEl = document.getElementById('fExStart_' + k);
+          const eEl = document.getElementById('fExEnd_' + k);
+          if (sEl && eEl) {
+            const st = timeToMins(sEl.value);
+            const en = timeToMins(eEl.value);
+            if (st !== null && en !== null && en > st) {
+              extraList.push({ start: st, end: en, num: k });
+            }
+          }
+        }
+        extraList.sort(function(a, b) { return a.start - b.start; });
+
         if (dayType === 'friend_normal') {
           let scStart = timeToMins(document.getElementById('fSchoolStart').value) || 480;
           let scEnd = timeToMins(document.getElementById('fSchoolEnd').value) || 840;
@@ -704,26 +707,37 @@
         if (meals >= 1) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 45), task: '🍽️ الوجبة الأولى' }); cur += 45; }
         if (napMins > 0) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + napMins), task: '😴 قيلولة (' + napMins + ' دقيقة)' }); cur += napMins; }
 
-        if (friendExtraClasses.length > 0) {
-          friendExtraClasses.forEach(function(c, idx) {
-            if (idx === 0 && c.start > cur) {
-              rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(c.start), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' });
-            }
-            rows.push({ t: fmtTime(c.start) + ' - ' + fmtTime(c.end), task: '📚 حصة إضافية (' + (idx + 1) + ')' });
-            cur = Math.max(cur, c.end);
-          });
-          if (friendExtraClasses[0].start <= (timeToMins(document.getElementById('fSchoolEnd').value) || 840) + 45 + napMins) {
-            rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); cur += 90;
-          }
-        } else {
-          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); cur += 90;
-        }
+        let tasksQueue = [];
+        tasksQueue.push({ dur: 90, label: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' });
+        if (meals >= 2) tasksQueue.push({ dur: 45, label: '🍽️ الوجبة الثانية' });
+        if (momMins > 0) tasksQueue.push({ dur: momMins, label: '💐 مساعدة والدتها' });
+        if (sorted.length > 1) tasksQueue.push({ dur: 90, label: '📖 دراسة ' + sorted[i2].name + ' - ' + p2 + ' صفحة' });
+        if (meals >= 3) tasksQueue.push({ dur: 45, label: '🍽️ الوجبة الثالثة' });
+        tasksQueue.push({ dur: restMins, label: '📱 استراحة حرة (' + rawRest + ' ساعة)' });
 
-        if (meals >= 2) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 45), task: '🍽️ الوجبة الثانية' }); cur += 45; }
-        if (momMins > 0) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + momMins), task: '💐 مساعدة والدتها' }); cur += momMins; }
-        if (sorted.length > 1) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i2].name + ' - ' + p2 + ' صفحة' }); cur += 90; }
-        if (meals >= 3) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 45), task: '🍽️ الوجبة الثالثة' }); cur += 45; }
-        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + restMins), task: '📱 استراحة حرة (' + rawRest + ' ساعة)' });
+        extraList.forEach(function(ex) {
+          while (tasksQueue.length > 0 && cur + 30 <= ex.start) {
+            let nextTask = tasksQueue[0];
+            let avail = ex.start - cur;
+            if (nextTask.dur <= avail) {
+              rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + nextTask.dur), task: nextTask.label });
+              cur += nextTask.dur;
+              tasksQueue.shift();
+            } else {
+              rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(ex.start), task: nextTask.label + ' (جزء)' });
+              nextTask.dur -= avail;
+              cur = ex.start;
+              break;
+            }
+          }
+          rows.push({ t: fmtTime(ex.start) + ' - ' + fmtTime(ex.end), task: '📚 حصة إضافية (' + ex.num + ')' });
+          cur = Math.max(cur, ex.end);
+        });
+
+        tasksQueue.forEach(function(tItem) {
+          rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + tItem.dur), task: tItem.label });
+          cur += tItem.dur;
+        });
       }
 
       const titleDiv = document.createElement('div');
@@ -765,7 +779,6 @@
     document.getElementById('dailyProgressBox').style.display = 'block';
     updateScheduleProgress();
   }
-
   function addHomework() {
     const title = document.getElementById('hwTitle').value.trim();
     const deadline = document.getElementById('hwDeadline').value;
