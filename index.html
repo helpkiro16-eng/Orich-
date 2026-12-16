@@ -555,7 +555,7 @@
     }).join('');
   }
 
-  let currentQuiz = [], currentIdx = 0;
+  let currentQuiz = [], currentIdx = 0, qAnswered = false;
   function addBankQuestion() {
     const q = document.getElementById('qText').value.trim();
     const a = document.getElementById('qAnswer').value.trim();
@@ -579,6 +579,7 @@
   }
 
   function showQuizQuestion() {
+    qAnswered = false;
     document.getElementById('answerFeedback').style.display = 'none';
     document.getElementById('userQInput').value = '';
     document.getElementById('currentQBox').innerText = 'سؤال (' + (currentIdx + 1) + '/' + currentQuiz.length + '): ' + currentQuiz[currentIdx].q;
@@ -590,7 +591,25 @@
     const fb = document.getElementById('answerFeedback');
     fb.style.display = 'block';
     let match = item.k.length ? item.k.some(function(kw) { return userAns.includes(kw); }) : userAns.length > 2;
-    fb.innerHTML = (match ? '✅ إجابة موفقة!' : '⚠️ راجعي الإجابة:') + '\n<strong>الإجابة النموذجية:</strong> ' + item.a +
+    let statusMsg = '';
+    if (!qAnswered) {
+      qAnswered = true;
+      if (match) {
+        gamify.points += 1;
+        statusMsg = ' (+1 نقطة 🌸)';
+      } else {
+        gamify.wrongCount = (gamify.wrongCount || 0) + 1;
+        if (gamify.wrongCount >= 5) {
+          gamify.points = Math.max(0, gamify.points - 3);
+          gamify.wrongCount = 0;
+          statusMsg = ' (وصلتِ لـ 5 أخطاء: -3 نقاط ⚠️)';
+        } else {
+          statusMsg = ' (خطأ ' + gamify.wrongCount + ' من 5)';
+        }
+      }
+      saveGamify();
+    }
+    fb.innerHTML = (match ? '✅ إجابة موفقة!' : '⚠️ راجعي الإجابة:') + statusMsg + '\n<strong>الإجابة النموذجية:</strong> ' + item.a +
       (currentIdx + 1 < currentQuiz.length ? '<br><button class="btn-primary" style="margin-top:8px;" onclick="currentIdx++;showQuizQuestion()">السؤال التالي ⬅️</button>' : '<br><strong>انتهى الاختبار! 🎓</strong>');
   }
 
