@@ -359,6 +359,100 @@
     document.getElementById('totalProfit').innerText = tp;
   }
 
+  let gamify = JSON.parse(localStorage.getItem('orchid_gamify')) || { points: 0, streak: 0, shields: 0, weeklyBreaks: 3, ownedBreaks: 0, lastBreakDate: '', title: 'طالبة مجتهدة ✨' };
+  let homeworks = JSON.parse(localStorage.getItem('orchid_hw')) || [];
+  let commitments = JSON.parse(localStorage.getItem('orchid_commitments')) || {};
+  let subjects = JSON.parse(localStorage.getItem('orchid_subjects')) || [];
+  let qBank = JSON.parse(localStorage.getItem('orchid_qbank')) || [];
+
+  function saveGamify() {
+    localStorage.setItem('orchid_gamify', JSON.stringify(gamify));
+    document.getElementById('studyPoints').innerText = gamify.points;
+    document.getElementById('studyStreak').innerText = gamify.streak;
+    document.getElementById('shieldsCount').innerText = gamify.shields;
+    document.getElementById('breaksLeft').innerText = gamify.weeklyBreaks + ' (مملوك: ' + (gamify.ownedBreaks || 0) + ')';
+    document.getElementById('activeTitleBadge').innerText = 'اللقب الحالي: ' + gamify.title;
+  }
+  function buyExtraBreak() {
+    if (gamify.weeklyBreaks <= 0) { alert('استنفدتِ 3 استراحات هذا الأسبوع!'); return; }
+    if (gamify.points < 15) { alert('تحتاجين 15 نقطة!'); return; }
+    gamify.points -= 15; gamify.weeklyBreaks -= 1; gamify.ownedBreaks = (gamify.ownedBreaks || 0) + 1;
+    saveGamify(); alert('تم شراء 15 دقيقة راحة!');
+  }
+  function useDailyBreak() {
+    if (!gamify.ownedBreaks) { alert('لا تملكين استراحات.'); return; }
+    if (gamify.lastBreakDate === today) { alert('استخدمتِ ربع ساعة اليوم!'); return; }
+    gamify.ownedBreaks -= 1; gamify.lastBreakDate = today;
+    saveGamify(); alert('⏸️ تم تفعيل ربع ساعة راحة لليوم!');
+  }
+  function buyShield() {
+    if (gamify.points < 25) { alert('تحتاجين 25 نقطة!'); return; }
+    gamify.points -= 25; gamify.shields += 1;
+    saveGamify(); alert('🛡️ تم شراء الدرع!');
+  }
+  function buyTitle(t, c) {
+    if (gamify.points < c) { alert('نقاطكِ غير كافية!'); return; }
+    gamify.points -= c; gamify.title = t;
+    saveGamify(); alert('🎉 مبروك اللقب الجديد: ' + t);
+  }
+
+  function saveDailyCommitment() {
+    const val = document.getElementById('todayCommitment').value;
+    if (commitments[today]) { alert('تم تسجيل تقييم اليوم مسبقاً!'); return; }
+    commitments[today] = val;
+    localStorage.setItem('orchid_commitments', JSON.stringify(commitments));
+    if (val === 'full') { gamify.points += 3; gamify.streak += 1; alert('رائع! +3 نقاط 🔥'); }
+    else if (val === 'half') { gamify.points += 1; alert('جيد! +1 نقطة 👍'); }
+    else { gamify.streak = 0; alert('تم تصفير السلسلة! 💪'); }
+    saveGamify();
+  }
+
+  function showWeeklyEvaluation() {
+    const keys = Object.keys(commitments).slice(-7);
+    let full = 0, half = 0, none = 0;
+    keys.forEach(function(k) {
+      if (commitments[k] === 'full') full++;
+      else if (commitments[k] === 'half') half++;
+      else none++;
+    });
+    const box = document.getElementById('reportBox');
+    box.style.display = 'block';
+    box.innerText = '📊 التقييم الأسبوعي:\n🟢 التزام كامل: ' + full + ' أيام\n🟡 التزام جزئي: ' + half + ' أيام\n🔴 عدم التزام: ' + none + ' أيام';
+  }
+
+  function addSubject() {
+    const name = document.getElementById('subName').value.trim();
+    const prio = document.getElementById('subPriority').value;
+    const pages = parseInt(document.getElementById('subPages').value) || 10;
+    const date = document.getElementById('subExamDate').value;
+    if (!name) return;
+    subjects.push({ id: Date.now(), name: name, prio: prio, pages: pages, date: date });
+    localStorage.setItem('orchid_subjects', JSON.stringify(subjects));
+    document.getElementById('subName').value = '';
+    renderSubjects();
+  }
+
+  function deleteSubject(id) {
+    subjects = subjects.filter(function(s) { return s.id !== id; });
+    localStorage.setItem('orchid_subjects', JSON.stringify(subjects));
+    renderSubjects();
+  }
+
+  function renderSubjects() {
+    const colors = { red: '#ef4444', yellow: '#eab308', green: '#22c55e', blue: '#3b82f6', purple: '#a855f7' };
+    document.getElementById('subjectsList').innerHTML = subjects.map(function(s) {
+      return '<div class="item-row"><div><span class="prio-dot" style="background:' + colors[s.prio] + '"></span><strong>' + s.name + '</strong> <small class="num">' + s.pages + ' صفحة</small></div><button class="btn-outline" style="padding:2px 8px;color:red;border-color:red;" onclick="deleteSubject(' + s.id + ')">✕</button></div>';
+    }).join('');
+  }
+
+  function fmtTime(mins) {
+    let h = Math.floor(mins / 60) % 24;
+    let m = mins % 60;
+    let ampm = h >= 12 ? 'م' : 'ص';
+    let h12 = h % 12 === 0 ? 12 : h % 12;
+    return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
+  }
+
   function generateStudyPlan() {
     if (!subjects.length) { alert('أضيفي مادة واحدة على الأقل أولاً!'); return; }
     const dayType = document.getElementById('dayType').value;
