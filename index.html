@@ -50,6 +50,10 @@
     .media-viewer { margin-top: 10px; border-radius: 12px; overflow: hidden; border: 1px solid #eadfeb; }
     .media-viewer img { width: 100%; display: block; }
     .media-viewer iframe { width: 100%; height: 250px; border: none; }
+    .sched-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(124,77,139,0.08); }
+    .sched-table th { background: var(--primary); color: white; padding: 8px; text-align: center; font-family: 'Aref Ruqaa', serif; }
+    .sched-table td { padding: 8px; border-bottom: 1px solid #f0e6f3; text-align: center; background: #fff; }
+    .sched-day-title { background: var(--primary-light); color: var(--primary); padding: 8px 12px; border-radius: 10px; font-weight: bold; margin-top: 14px; text-align: center; }
   </style>
 </head>
 <body>
@@ -70,7 +74,6 @@
       </div>
     </div>
   </div>
-
   <div id="view-work" class="view">
     <header class="header">
       <div class="top-bar">
@@ -175,7 +178,7 @@
       <div class="card">
         <h3>توليد الجدول (أيام عادية أو عطلة)</h3>
         <select id="dayType"><option value="normal">📚 جدول أيام الدراسة العادية</option><option value="holiday">🌴 جدول أيام العطلة</option></select>
-        <div class="row"><div style="flex:1"><small>الاستيقاظ:</small><input type="time" id="wakeTime" value="07:00"></div><div style="flex:1"><small>النوم:</small><input type="time" id="sleepTime" value="23:00"></div></div>
+        <div class="row"><div style="flex:1"><small>الاستيقاظ:</small><input type="time" id="wakeTime" value="07:30"></div><div style="flex:1"><small>النوم:</small><input type="time" id="sleepTime" value="23:00"></div></div>
         <div class="row"><div style="flex:1"><small>ساعات الراحة:</small><input type="number" id="restHours" value="3" min="1" max="10"></div><div style="flex:1"><small>عدد الأيام:</small><input type="number" id="planDays" value="7" min="1" max="30"></div></div>
         <button class="btn-primary full" onclick="generateStudyPlan()">✨ اقترح الجدول الآن</button>
         <div id="generatedSchedule"></div>
@@ -246,6 +249,7 @@
     </section>
   </div>
 </div>
+
 <script>
   let isFocusLocked = false;
   function openApp(appName) {
@@ -354,6 +358,7 @@
     });
     document.getElementById('totalProfit').innerText = tp;
   }
+
   let gamify = JSON.parse(localStorage.getItem('orchid_gamify')) || { points: 0, streak: 0, shields: 0, weeklyBreaks: 3, ownedBreaks: 0, lastBreakDate: '', title: 'طالبة مجتهدة ✨' };
   let homeworks = JSON.parse(localStorage.getItem('orchid_hw')) || [];
   let commitments = JSON.parse(localStorage.getItem('orchid_commitments')) || {};
@@ -388,202 +393,208 @@
   function buyTitle(t, c) {
     if (gamify.points < c) { alert('نقاطكِ غير كافية!'); return; }
     gamify.points -= c; gamify.title = t;
-    saveGamify(); alert('👑 مبارك اللقب!');
+    saveGamify(); alert('🎉 مبروك اللقب الجديد: ' + t);
   }
 
-  const prioColors = { red: '#ef4444', yellow: '#eab308', green: '#22c55e', blue: '#3b82f6', purple: '#a855f7' };
-  const prioWeights = { red: 5, yellow: 4, green: 3, blue: 2, purple: 1 };
-
-  function saveSubjects() {
-    localStorage.setItem('orchid_subjects', JSON.stringify(subjects));
-    renderSubjects();
-  }
-  function addSubject() {
-    const name = document.getElementById('subName').value.trim();
-    const priority = document.getElementById('subPriority').value;
-    const pages = parseInt(document.getElementById('subPages').value) || 0;
-    const examDate = document.getElementById('subExamDate').value;
-    if (!name) { alert('يرجى إدخال اسم المادة!'); return; }
-    subjects.push({ id: Date.now(), name: name, priority: priority, pages: pages, examDate: examDate });
-    document.getElementById('subName').value = '';
-    document.getElementById('subPages').value = '';
-    document.getElementById('subExamDate').value = '';
-    saveSubjects();
-  }
-  function toggleSubMenu(id, e) {
-    e.stopPropagation();
-    const m = document.getElementById('sub-menu-' + id);
-    const open = m.style.display === 'block';
-    document.querySelectorAll('.dots-menu').forEach(function(x) { x.style.display = 'none'; });
-    m.style.display = open ? 'none' : 'block';
-  }
-  function editSubjectName(id) {
-    const s = subjects.find(function(x) { return x.id === id; });
-    if (!s) return;
-    const v = prompt('اسم المادة الجديد:', s.name);
-    if (v && v.trim()) { s.name = v.trim(); saveSubjects(); }
-  }
-  function editSubjectDate(id) {
-    const s = subjects.find(function(x) { return x.id === id; });
-    if (!s) return;
-    const v = prompt('تاريخ الامتحان الجديد (YYYY-MM-DD):', s.examDate || today);
-    if (v !== null) { s.examDate = v.trim(); saveSubjects(); }
-  }
-  function deleteSubject(id) {
-    if (confirm('حذف المادة نهائياً؟')) {
-      subjects = subjects.filter(function(x) { return x.id !== id; });
-      saveSubjects();
-    }
-  }
-  function renderSubjects() {
-    const list = document.getElementById('subjectsList');
-    list.innerHTML = '';
-    subjects.forEach(function(s) {
-      const color = prioColors[s.priority] || '#7c4d8b';
-      const dateText = s.examDate ? '📅 ' + s.examDate : 'بدون تاريخ';
-      const pagesText = s.pages ? ' • ' + s.pages + ' ص' : '';
-      list.innerHTML += '<div class="item-row"><div><span class="prio-dot" style="background:' + color + '"></span><strong>' + s.name + '</strong><br><small class="num" style="color:var(--muted);">' + dateText + pagesText + '</small></div><div style="display:flex;align-items:center;"><button class="dots-btn" onclick="toggleSubMenu(' + s.id + ',event)">⋮</button><div class="dots-menu" id="sub-menu-' + s.id + '"><button onclick="editSubjectName(' + s.id + ')">✏️ تعديل الاسم</button><button onclick="editSubjectDate(' + s.id + ')">📅 تعديل التاريخ</button><button style="color:#dc2626;" onclick="deleteSubject(' + s.id + ')">🗑️ حذف</button></div></div></div>';
-    });
-  }
-
-  function generateStudyPlan() {
-    if (!subjects.length) { alert('أضيفي مادة واحدة على الأقل أولاً!'); return; }
-    const dayType = document.getElementById('dayType').value;
-    const wake = document.getElementById('wakeTime').value;
-    const sleep = document.getElementById('sleepTime').value;
-    const restH = parseInt(document.getElementById('restHours').value) || 3;
-    const days = parseInt(document.getElementById('planDays').value) || 7;
-
-    const wakeMins = parseInt(wake.split(':')[0]) * 60 + parseInt(wake.split(':')[1]);
-    let sleepMins = parseInt(sleep.split(':')[0]) * 60 + parseInt(sleep.split(':')[1]);
-    if (sleepMins <= wakeMins) sleepMins += 24 * 60;
-
-    const schoolMins = dayType === 'normal' ? 360 : 0;
-    const availableMins = Math.max(60, (sleepMins - wakeMins) - (restH * 60) - schoolMins);
-    const dailyStudyHours = (availableMins / 60).toFixed(1);
-
-    const sorted = [...subjects].sort(function(a, b) {
-      const dateA = a.examDate ? new Date(a.examDate).getTime() : Infinity;
-      const dateB = b.examDate ? new Date(b.examDate).getTime() : Infinity;
-      if (dateA !== dateB) return dateA - dateB;
-      return (prioWeights[b.priority] || 0) - (prioWeights[a.priority] || 0);
-    });
-
-    const totalWeight = sorted.reduce(function(sum, s) { return sum + (prioWeights[s.priority] || 1); }, 0);
-    let html = '<div class="reply-box" style="margin-top:10px;"><strong>✨ خطتكِ المقترحة (' + days + ' أيام):</strong>\n';
-    html += 'متاح للدراسة يومياً: ' + dailyStudyHours + ' ساعة\n\n';
-    sorted.forEach(function(s) {
-      const shareMins = Math.round(((prioWeights[s.priority] || 1) / totalWeight) * availableMins);
-      const pagesPerDay = s.pages ? ' (~' + Math.max(1, Math.ceil(s.pages / days)) + ' صفحة/يوم)' : '';
-      html += '• ' + s.name + ': ' + shareMins + ' دقيقة يومياً' + pagesPerDay + '\n';
-    });
-    html += '</div>';
-    document.getElementById('generatedSchedule').innerHTML = html;
-  }
   function saveDailyCommitment() {
     const val = document.getElementById('todayCommitment').value;
     if (commitments[today]) { alert('تم تسجيل تقييم اليوم مسبقاً!'); return; }
     commitments[today] = val;
     localStorage.setItem('orchid_commitments', JSON.stringify(commitments));
-    if (val === 'full') { gamify.points += 3; gamify.streak += 1; alert('رائع! +3 نقاط واستمرت السلسلة 🔥'); }
-    else if (val === 'half') { gamify.points += 1; gamify.streak += 1; alert('جيد! +1 نقطة 👍'); }
-    else { gamify.streak = 0; alert('تم تصفير السلسلة، ابدئي من جديد غداً 💪'); }
+    if (val === 'full') { gamify.points += 3; gamify.streak += 1; alert('رائع! +3 نقاط 🔥'); }
+    else if (val === 'half') { gamify.points += 1; alert('جيد! +1 نقطة 👍'); }
+    else { gamify.streak = 0; alert('تم تصفير السلسلة! 💪'); }
     saveGamify();
   }
+
   function showWeeklyEvaluation() {
-    const vals = Object.values(commitments).slice(-7);
+    const keys = Object.keys(commitments).slice(-7);
+    let full = 0, half = 0, none = 0;
+    keys.forEach(function(k) {
+      if (commitments[k] === 'full') full++;
+      else if (commitments[k] === 'half') half++;
+      else none++;
+    });
     const box = document.getElementById('reportBox');
     box.style.display = 'block';
-    if (!vals.length) { box.innerText = 'لا توجد بيانات كافية للتقييم الأسبوعي بعد.'; return; }
-    let score = 0;
-    vals.forEach(function(v) { if (v === 'full') score += 5; else if (v === 'half') score += 3; else score += 1; });
-    const avg = (score / vals.length).toFixed(1);
-    box.innerText = '📊 تقييمكِ الأسبوعي: ' + avg + ' / 5\nعدد الأيام المسجلة: ' + vals.length + ' أيام.';
+    box.innerText = '📊 التقييم الأسبوعي:\n🟢 التزام كامل: ' + full + ' أيام\n🟡 التزام جزئي: ' + half + ' أيام\n🔴 عدم التزام: ' + none + ' أيام';
   }
 
-  function saveHomeworks() { localStorage.setItem('orchid_hw', JSON.stringify(homeworks)); renderHomeworks(); }
-  function addHomework() {
-    const t = document.getElementById('hwTitle').value.trim();
-    const d = document.getElementById('hwDeadline').value;
-    if (!t || !d) return;
-    homeworks.unshift({ id: Date.now(), title: t, deadline: d, done: false, penalized: false });
-    document.getElementById('hwTitle').value = '';
-    document.getElementById('hwDeadline').value = '';
-    saveHomeworks();
+  function addSubject() {
+    const name = document.getElementById('subName').value.trim();
+    const prio = document.getElementById('subPriority').value;
+    const pages = parseInt(document.getElementById('subPages').value) || 10;
+    const date = document.getElementById('subExamDate').value;
+    if (!name) return;
+    subjects.push({ id: Date.now(), name: name, prio: prio, pages: pages, date: date });
+    localStorage.setItem('orchid_subjects', JSON.stringify(subjects));
+    document.getElementById('subName').value = '';
+    renderSubjects();
   }
-  function toggleHomework(id) {
-    const h = homeworks.find(function(x) { return x.id === id; });
-    if (!h) return;
-    h.done = !h.done;
-    if (h.done) { gamify.points += 2; saveGamify(); }
-    saveHomeworks();
+
+  function deleteSubject(id) {
+    subjects = subjects.filter(function(s) { return s.id !== id; });
+    localStorage.setItem('orchid_subjects', JSON.stringify(subjects));
+    renderSubjects();
   }
-  function renderHomeworks() {
-    const list = document.getElementById('homeworkList');
-    list.innerHTML = '';
-    const now = new Date();
-    homeworks.forEach(function(h) {
-      const isLate = !h.done && new Date(h.deadline) < now;
-      if (isLate && !h.penalized) {
-        h.penalized = true;
-        if (gamify.shields > 0) { gamify.shields -= 1; alert('🛡️ حماكِ الدرع من خصم نقاط الواجب المتأخر: ' + h.title); }
-        else { gamify.points = Math.max(0, gamify.points - 3); }
-        localStorage.setItem('orchid_hw', JSON.stringify(homeworks));
-        saveGamify();
+
+  function renderSubjects() {
+    const colors = { red: '#ef4444', yellow: '#eab308', green: '#22c55e', blue: '#3b82f6', purple: '#a855f7' };
+    document.getElementById('subjectsList').innerHTML = subjects.map(function(s) {
+      return '<div class="item-row"><div><span class="prio-dot" style="background:' + colors[s.prio] + '"></span><strong>' + s.name + '</strong> <small class="num">' + s.pages + ' صفحة</small></div><button class="btn-outline" style="padding:2px 8px;color:red;border-color:red;" onclick="deleteSubject(' + s.id + ')">✕</button></div>';
+    }).join('');
+  }
+
+  function fmtTime(mins) {
+    let h = Math.floor(mins / 60) % 24;
+    let m = mins % 60;
+    let ampm = h >= 12 ? 'م' : 'ص';
+    let h12 = h % 12 === 0 ? 12 : h % 12;
+    return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
+  }
+
+  function generateStudyPlan() {
+    if (!subjects.length) { alert('أضيفي مادة واحدة على الأقل أولاً!'); return; }
+    const dayType = document.getElementById('dayType').value;
+    const days = parseInt(document.getElementById('planDays').value) || 7;
+    const wakeParts = document.getElementById('wakeTime').value.split(':');
+    const sleepParts = document.getElementById('sleepTime').value.split(':');
+    let wakeMins = parseInt(wakeParts[0]) * 60 + parseInt(wakeParts[1]);
+    let sleepMins = parseInt(sleepParts[0]) * 60 + parseInt(sleepParts[1]);
+    if (sleepMins <= wakeMins) sleepMins += 24 * 60;
+
+    const prioOrder = { red: 1, yellow: 2, green: 3, blue: 4, purple: 5 };
+    const sorted = [...subjects].sort(function(a, b) { return prioOrder[a.prio] - prioOrder[b.prio]; });
+    let html = '';
+
+    for (let d = 1; d <= days; d++) {
+      const sub = sorted[(d - 1) % sorted.length];
+      const pagesPerDay = Math.ceil(sub.pages / days);
+      let rows = [];
+      let cur = dayType === 'normal' ? (7 * 60 + 30) : wakeMins;
+
+      if (dayType === 'normal') {
+        rows.push({ t: fmtTime(cur) + ' - 1:00 م', task: '🏫 الدوام في المدرسة' });
+        cur = 13 * 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🛋️ استراحة الجلوس بعد المدرسة' });
+        cur += 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الغداء' });
+        cur += 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '😴 قيلولة' });
+        cur += 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '💐 مساعدة أمي' });
+        cur += 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 120), task: '📱 استراحة على الهاتف' });
+        cur += 120;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة العشاء' });
+        cur += 60;
+        let studyEnd = Math.max(cur + 60, sleepMins);
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(studyEnd), task: '📖 دراسة ' + sub.name + ' - ' + pagesPerDay + ' صفحة' });
+      } else {
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الإفطار' });
+        cur += 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 120), task: '📖 دراسة ' + sub.name + ' - ' + Math.ceil(pagesPerDay / 2) + ' صفحة' });
+        cur += 120;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '😴 قيلولة' });
+        cur += 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '🍽️ وجبة الغداء' });
+        cur += 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 60), task: '💐 مساعدة أمي' });
+        cur += 60;
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 120), task: '📱 استراحة على الهاتف' });
+        cur += 120;
+        let studyEnd2 = Math.max(cur + 60, sleepMins);
+        rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(studyEnd2), task: '📖 متابعة دراسة ' + sub.name + ' - ' + Math.floor(pagesPerDay / 2) + ' صفحة' });
       }
-      const badge = h.done ? '<span class="status-done">مُنجز ✓</span>' : (isLate ? '<span class="status-late">متأخر!</span>' : '<small class="num">' + h.deadline.replace('T', ' ') + '</small>');
-      list.innerHTML += '<div class="item-row" onclick="toggleHomework(' + h.id + ')" style="cursor:pointer;"><div><strong>' + h.title + '</strong></div>' + badge + '</div>';
-    });
+
+      html += '<div class="sched-day-title">✨ اليوم ' + d + ' ✨</div>';
+      html += '<table class="sched-table"><thead><tr><th>الوقت</th><th>المهمة والنشاط</th></tr></thead><tbody>';
+      rows.forEach(function(r) {
+        html += '<tr><td class="num" style="font-weight:bold;color:var(--primary);">' + r.t + '</td><td>' + r.task + '</td></tr>';
+      });
+      html += '</tbody></table>';
+    }
+    document.getElementById('generatedSchedule').innerHTML = html;
   }
 
-  let quizPool = [], currentQIdx = 0;
+
+  function addHomework() {
+    const title = document.getElementById('hwTitle').value.trim();
+    const deadline = document.getElementById('hwDeadline').value;
+    if (!title || !deadline) return;
+    homeworks.unshift({ id: Date.now(), title: title, deadline: deadline, done: false });
+    localStorage.setItem('orchid_hw', JSON.stringify(homeworks));
+    document.getElementById('hwTitle').value = '';
+    renderHomeworks();
+  }
+
+  function toggleHomework(id) {
+    const hw = homeworks.find(function(h) { return h.id === id; });
+    if (hw && !hw.done) {
+      hw.done = true;
+      gamify.points += 5;
+      saveGamify();
+      localStorage.setItem('orchid_hw', JSON.stringify(homeworks));
+      renderHomeworks();
+      alert('أحسنتِ! +5 نقاط لإنجاز الواجب 🎉');
+    }
+  }
+
+  function renderHomeworks() {
+    const now = new Date();
+    document.getElementById('homeworkList').innerHTML = homeworks.map(function(h) {
+      const isLate = !h.done && new Date(h.deadline) < now;
+      const badge = h.done ? '<span class="status-done">مُنجز ✓</span>' : (isLate ? '<span class="status-late">متأخر!</span>' : '<button class="btn-outline" onclick="toggleHomework(' + h.id + ')">إنجاز</button>');
+      return '<div class="item-row"><div><strong>' + h.title + '</strong><br><small class="num">' + h.deadline.replace('T', ' ') + '</small></div>' + badge + '</div>';
+    }).join('');
+  }
+
+  let currentQuiz = [], currentIdx = 0;
   function addBankQuestion() {
     const q = document.getElementById('qText').value.trim();
     const a = document.getElementById('qAnswer').value.trim();
     const k = document.getElementById('qKeywords').value.trim();
     if (!q || !a) return;
-    qBank.push({ q: q, a: a, keywords: k ? k.split(',').map(function(x) { return x.trim(); }) : [] });
+    qBank.push({ q: q, a: a, k: k ? k.split(',').map(function(x) { return x.trim(); }) : [] });
     localStorage.setItem('orchid_qbank', JSON.stringify(qBank));
     document.getElementById('qText').value = '';
     document.getElementById('qAnswer').value = '';
     document.getElementById('qKeywords').value = '';
-    alert('تم حفظ السؤال في البنك! (الإجمالي: ' + qBank.length + ')');
+    alert('تم حفظ السؤال في البنك!');
   }
+
   function startRandomQuiz() {
-    if (!qBank.length) { alert('أضيفي أسئلة لبنك الأسئلة أولاً!'); return; }
-    const count = Math.min(qBank.length, parseInt(document.getElementById('quizCount').value) || 5);
-    quizPool = [...qBank].sort(function() { return 0.5 - Math.random(); }).slice(0, count);
-    currentQIdx = 0;
+    if (!qBank.length) { alert('بنك الأسئلة فارغ!'); return; }
+    const count = Math.min(parseInt(document.getElementById('quizCount').value) || 5, qBank.length);
+    currentQuiz = [...qBank].sort(function() { return 0.5 - Math.random(); }).slice(0, count);
+    currentIdx = 0;
     document.getElementById('quizPlayArea').style.display = 'block';
-    showCurrentQuestion();
+    showQuizQuestion();
   }
-  function showCurrentQuestion() {
+
+  function showQuizQuestion() {
     document.getElementById('answerFeedback').style.display = 'none';
     document.getElementById('userQInput').value = '';
-    document.getElementById('currentQBox').innerText = 'سؤال ' + (currentQIdx + 1) + ' من ' + quizPool.length + ':\n' + quizPool[currentQIdx].q;
+    document.getElementById('currentQBox').innerText = 'سؤال (' + (currentIdx + 1) + '/' + currentQuiz.length + '): ' + currentQuiz[currentIdx].q;
   }
+
   function checkCurrentAnswer() {
-    const item = quizPool[currentQIdx];
+    const item = currentQuiz[currentIdx];
     const userAns = document.getElementById('userQInput').value.trim();
     const fb = document.getElementById('answerFeedback');
     fb.style.display = 'block';
-    let matched = item.keywords.length === 0 || item.keywords.some(function(kw) { return kw && userAns.includes(kw); });
-    if (matched && userAns) { gamify.points += 1; saveGamify(); }
-    fb.innerText = (matched && userAns ? '✅ إجابة صحيحة! (+1 نقطة)\n' : '💡 راجعي الإجابة النموذجية:\n') + item.a;
-    if (currentQIdx + 1 < quizPool.length) {
-      currentQIdx++;
-      setTimeout(showCurrentQuestion, 2500);
-    }
+    let match = item.k.length ? item.k.some(function(kw) { return userAns.includes(kw); }) : userAns.length > 2;
+    fb.innerHTML = (match ? '✅ إجابة موفقة!' : '⚠️ راجعي الإجابة:') + '\n<strong>الإجابة النموذجية:</strong> ' + item.a +
+      (currentIdx + 1 < currentQuiz.length ? '<br><button class="btn-primary" style="margin-top:8px;" onclick="currentIdx++;showQuizQuestion()">السؤال التالي ⬅️</button>' : '<br><strong>انتهى الاختبار! 🎓</strong>');
   }
 
-  let timerMins = 45, timerSecs = 0, timerInterval = null;
+  let timerMinutes = 45, timerSeconds = 0, timerInterval = null;
   function updateTimerDisplay() {
-    document.getElementById('timerDisplay').innerText = String(timerMins).padStart(2, '0') + ':' + String(timerSecs).padStart(2, '0');
+    document.getElementById('timerDisplay').innerText = String(timerMinutes).padStart(2, '0') + ':' + String(timerSeconds).padStart(2, '0');
   }
-  function adjustTimer(delta) {
+  function adjustTimer(mins) {
     if (isFocusLocked) return;
-    timerMins = Math.max(15, Math.min(180, timerMins + delta));
-    timerSecs = 0;
+    timerMinutes = Math.max(15, Math.min(180, timerMinutes + mins));
     updateTimerDisplay();
   }
   function startFocusLock() {
@@ -593,48 +604,52 @@
     document.getElementById('timeAdjustBtns').style.display = 'none';
     document.getElementById('startFocusBtn').style.display = 'none';
     timerInterval = setInterval(function() {
-      if (timerSecs === 0) {
-        if (timerMins === 0) {
+      if (timerSeconds === 0) {
+        if (timerMinutes === 0) {
           clearInterval(timerInterval);
           isFocusLocked = false;
+          gamify.points += 10;
+          saveGamify();
           document.getElementById('lockBanner').style.display = 'none';
           document.getElementById('timeAdjustBtns').style.display = 'flex';
           document.getElementById('startFocusBtn').style.display = 'block';
-          gamify.points += 5; saveGamify();
-          timerMins = 45; updateTimerDisplay();
-          alert('🎉 أحسنتِ! انتهت جلسة التركيز وحصلتِ على +5 نقاط.');
+          timerMinutes = 45; updateTimerDisplay();
+          alert('🎉 انتهت جلسة التركيز بنجاح! حصلتِ على +10 نقاط.');
           return;
         }
-        timerMins--; timerSecs = 59;
-      } else { timerSecs--; }
+        timerMinutes--; timerSeconds = 59;
+      } else { timerSeconds--; }
       updateTimerDisplay();
     }, 1000);
   }
+
   function loadStudyFile(e) {
     const file = e.target.files[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
     const viewer = document.getElementById('fileViewer');
-    viewer.innerHTML = file.type.startsWith('image/') ? '<img src="' + url + '">' : '<iframe src="' + url + '"></iframe>';
+    viewer.innerHTML = file.type.includes('pdf') ? '<iframe src="' + url + '"></iframe>' : '<img src="' + url + '">';
   }
+
   function saveChannels() {
-    localStorage.setItem('orchid_yt_ch1', document.getElementById('ch1Input').value.trim());
-    localStorage.setItem('orchid_yt_ch2', document.getElementById('ch2Input').value.trim());
+    localStorage.setItem('orchid_ch1', document.getElementById('ch1Input').value.trim());
+    localStorage.setItem('orchid_ch2', document.getElementById('ch2Input').value.trim());
     alert('تم حفظ القناتين المسموح بهما!');
   }
+
   function playRestrictedVideo() {
     const url = document.getElementById('ytVideoUrl').value.trim();
-    const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (!match) { alert('رابط فيديو غير صالح!'); return; }
+    const match = url.match(/(?:v=|youtu\.be\/)([^&?]+)/);
+    if (!match) { alert('رابط يوتيوب غير صحيح!'); return; }
     document.getElementById('ytViewer').innerHTML = '<iframe src="https://youtube.com' + match[1] + '" allowfullscreen></iframe>';
   }
 
+  document.getElementById('ch1Input').value = localStorage.getItem('orchid_ch1') || '';
+  document.getElementById('ch2Input').value = localStorage.getItem('orchid_ch2') || '';
   renderWork();
   saveGamify();
   renderSubjects();
   renderHomeworks();
-  document.getElementById('ch1Input').value = localStorage.getItem('orchid_yt_ch1') || '';
-  document.getElementById('ch2Input').value = localStorage.getItem('orchid_yt_ch2') || '';
 </script>
 </body>
 </html>
