@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orchid - العمل والدراسة</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root { --bg: #f8f5f9; --card: #ffffff; --primary: #7c4d8b; --primary-light: #f0e6f3; --text: #3d2c42; --muted: #8e7d94; }
+    body { background: linear-gradient(135deg, #fdfbfb 0%, #f3ebf6 100%); font-family: 'Aref Ruqaa', serif; color: var(--text); margin: 0; padding: 14px; direction: rtl; min-height: 100vh; }
+    .num, input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"], select, td { font-family: 'Tajawal', sans-serif; }
+    .app { max-width: 460px; margin: 0 auto; }
+    .header { text-align: center; margin-bottom: 14px; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 8px; gap: 6px; flex-wrap: wrap; }
+    .badge { background: var(--card); padding: 5px 11px; border-radius: 20px; box-shadow: 0 4px 10px rgba(124, 77, 139, 0.06); }
+    .logo { font-family: 'Alex Brush', cursive; font-size: 52px; color: var(--primary); margin: 0; font-weight: normal; line-height: 1; }
+    .tagline { color: var(--muted); font-size: 14px; margin-top: 4px; }
+    .hub-grid { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 25px; }
+    .hub-card { border-radius: 24px; padding: 24px 20px; text-align: center; box-shadow: 0 10px 25px rgba(124, 77, 139, 0.08); cursor: pointer; border: 2px solid transparent; transition: 0.3s; }
+    .hub-work { background: linear-gradient(135deg, #fff5f8 0%, #fce4ec 100%); border-color: #f8bbd0; }
+    .hub-study { background: linear-gradient(135deg, #f8f2fc 0%, #ede0f5 100%); border-color: #d8bfe8; }
+    .hub-card:hover { transform: translateY(-3px); border-color: var(--primary); }
+    .hub-title { font-family: 'Alex Brush', cursive; font-size: 34px; color: var(--primary); margin: 0; line-height: 1.2; }
+    .hub-sub { font-size: 15px; color: var(--muted); margin-top: 6px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; background: var(--card); padding: 5px; border-radius: 16px; box-shadow: 0 4px 15px rgba(124, 77, 139, 0.05); margin-bottom: 14px; }
+    .tab { flex: 1; min-width: 60px; border: none; background: transparent; padding: 8px 3px; border-radius: 12px; font-family: 'Aref Ruqaa', serif; font-size: 14px; color: var(--muted); cursor: pointer; }
+    .tab.active { background: var(--primary); color: white; }
+    .view, .section { display: none; }
+    .view.active, .section.active { display: block; }
+    .card { background: var(--card); border-radius: 20px; padding: 16px; margin-bottom: 14px; box-shadow: 0 8px 20px rgba(124, 77, 139, 0.06); }
+    h3 { margin-top: 0; font-size: 18px; color: var(--primary); }
+    input, select, textarea { width: 100%; padding: 10px; margin-bottom: 9px; border: 1px solid #eadfeb; border-radius: 12px; font-family: 'Aref Ruqaa', serif; font-size: 15px; box-sizing: border-box; background: #fcfafc; }
+    .row { display: flex; gap: 8px; }
+    .input-group { display: flex; gap: 8px; }
+    .btn-primary { background: var(--primary); color: white; border: none; padding: 10px 14px; border-radius: 12px; font-family: 'Aref Ruqaa', serif; font-size: 15px; cursor: pointer; margin-bottom: 8px; }
+    .btn-primary.full { width: 100%; }
+    .btn-outline { background: white; color: var(--primary); border: 1px solid var(--primary); padding: 6px 10px; border-radius: 10px; font-family: 'Aref Ruqaa', serif; font-size: 14px; cursor: pointer; }
+    .btn-back { background: var(--primary-light); color: var(--primary); border: none; padding: 5px 12px; border-radius: 14px; font-family: 'Aref Ruqaa', serif; font-size: 14px; cursor: pointer; }
+    .reply-box { background: var(--primary-light); padding: 13px; border-radius: 14px; font-size: 15px; line-height: 1.6; white-space: pre-line; }
+    .item-row { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f2eaf3; font-size: 15px; gap: 8px; }
+    .dots-btn { background: transparent; border: none; font-size: 20px; font-weight: bold; color: var(--primary); cursor: pointer; padding: 4px 10px; border-radius: 8px; }
+    .dots-menu { display: none; position: absolute; left: 0; top: 40px; background: white; border: 1px solid #eadfeb; border-radius: 14px; box-shadow: 0 8px 20px rgba(0,0,0,0.12); z-index: 50; min-width: 155px; overflow: hidden; }
+    .dots-menu button { display: block; width: 100%; text-align: right; background: white; border: none; border-bottom: 1px solid #f5eef6; padding: 10px 14px; font-family: 'Aref Ruqaa', serif; font-size: 14px; color: var(--text); cursor: pointer; }
+    .dots-menu button:hover { background: var(--primary-light); }
+    .prio-dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-left: 5px; }
+    .status-done { background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 8px; font-size: 12px; font-family: 'Tajawal', sans-serif; font-weight: bold; }
+    .status-late { background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 8px; font-size: 12px; font-family: 'Tajawal', sans-serif; font-weight: bold; }
+    .timer-display { font-family: 'Tajawal', sans-serif; font-size: 44px; font-weight: bold; text-align: center; color: var(--primary); margin: 8px 0; }
+    .lock-banner { background: #fde8e8; color: #b91c1c; padding: 10px; border-radius: 12px; text-align: center; font-size: 14px; margin-bottom: 12px; display: none; }
+    .media-viewer { margin-top: 10px; border-radius: 12px; overflow: hidden; border: 1px solid #eadfeb; }
+    .media-viewer img { width: 100%; display: block; }
+    .media-viewer iframe { width: 100%; height: 250px; border: none; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div id="view-hub" class="view active">
+    <header class="header" style="margin-top: 30px;">
+      <h1 class="logo" style="font-size: 68px;">Orchid</h1>
+      <p class="tagline">مساحتكِ الهادئة لتنظيم العمل والدراسة</p>
+    </header>
+    <div class="hub-grid">
+      <div class="hub-card hub-work" onclick="openApp('work')">
+        <h2 class="hub-title">Orchid Work</h2>
+        <p class="hub-sub">منظم عمل الطلبات والمخزون</p>
+      </div>
+      <div class="hub-card hub-study" onclick="openApp('study')">
+        <h2 class="hub-title">Orchid Study</h2>
+        <p class="hub-sub">منظم الدراسة والوقت والاختبارات</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="view-work" class="view">
+    <header class="header">
+      <div class="top-bar">
+        <button class="btn-back" onclick="openApp('hub')">↩ الرئيسية</button>
+        <span class="badge">الربح: <strong id="totalProfit" class="num">0</strong></span>
+      </div>
+      <h1 class="logo">Orchid Work</h1>
+    </header>
+    <nav class="tabs">
+      <button class="tab active" onclick="showTab('work', 'assistant', this)">✨ المساعد</button>
+      <button class="tab" onclick="showTab('work', 'orders', this)">📋 الطلبات</button>
+      <button class="tab" onclick="showTab('work', 'products', this)">📦 المخزون</button>
+    </nav>
+    <section id="assistant" class="section active">
+      <div class="card">
+        <h3>اسأل أوركيد عن الأسعار</h3>
+        <div class="input-group">
+          <input type="text" id="chatInput" placeholder="اكتب اسم المنتج..." onkeypress="if(event.key==='Enter') askOrchid()">
+          <button class="btn-primary" onclick="askOrchid()">اسأل</button>
+        </div>
+        <div id="chatReply" class="reply-box">مرحباً! أضف منتجاتك في المخزون أولاً.</div>
+        <button class="btn-outline" id="copyBtn" onclick="copyReply()" style="display:none; width:100%; margin-top:8px;">📋 نسخ الرد</button>
+      </div>
+    </section>
+    <section id="orders" class="section">
+      <div class="card">
+        <h3>تسجيل طلب جديد</h3>
+        <input type="text" id="custName" placeholder="اسم العميل">
+        <select id="orderProduct"></select>
+        <div class="row">
+          <input type="number" id="orderQty" placeholder="الكمية" min="1" value="1">
+          <input type="date" id="orderDate">
+        </div>
+        <button class="btn-primary full" onclick="addOrder()">+ إضافة الطلب</button>
+      </div>
+      <div class="card">
+        <h3>جدول الطلبات</h3>
+        <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:right;">
+          <thead><tr><th>التاريخ</th><th>العميل</th><th>الطلب</th><th>السعر</th><th>الربح</th></tr></thead>
+          <tbody id="ordersTable"></tbody>
+        </table>
+      </div>
+    </section>
+    <section id="products" class="section">
+      <div class="card">
+        <h3>إضافة منتج للمخزون</h3>
+        <input type="text" id="prodName" placeholder="اسم المنتج">
+        <div class="row"><input type="number" id="buyPrice" placeholder="سعر الشراء"><input type="number" id="sellPrice" placeholder="سعر البيع"></div>
+        <input type="number" id="prodStock" placeholder="الكمية المتوفرة">
+        <button class="btn-primary full" onclick="addProduct()">حفظ المنتج</button>
+      </div>
+      <div class="card"><h3>قائمة المنتجات (اضغطي ⋮ للتعديل أو الحذف)</h3><div id="productsList"></div></div>
+    </section>
+  </div>
+  <div id="view-study" class="view">
+    <header class="header">
+      <div class="top-bar" id="studyTopBar">
+        <button class="btn-back" onclick="openApp('hub')">↩ الرئيسية</button>
+        <span class="badge">🌸 النقاط: <strong id="studyPoints" class="num">0</strong></span>
+        <span class="badge">🔥 السلسلة: <strong id="studyStreak" class="num">0</strong> يوم</span>
+      </div>
+      <h1 class="logo">Orchid Study</h1>
+      <p class="tagline" id="activeTitleBadge">اللقب الحالي: طالبة مجتهدة ✨</p>
+    </header>
+
+    <nav class="tabs" id="studyTabs">
+      <button class="tab active" onclick="showTab('study', 'study-plan', this)">📅 الجدول</button>
+      <button class="tab" onclick="showTab('study', 'study-hw', this)">📝 الواجبات</button>
+      <button class="tab" onclick="showTab('study', 'study-quiz', this)">🧠 اختبار</button>
+      <button class="tab" onclick="showTab('study', 'study-focus', this)">🔒 التركيز</button>
+      <button class="tab" onclick="showTab('study', 'study-shop', this)">🏆 المتجر</button>
+    </nav>
+
+    <section id="study-plan" class="section active">
+      <div class="card">
+        <h3>تقييم التزامكِ بالجدول اليوم</h3>
+        <select id="todayCommitment">
+          <option value="full">🟢 التزمت بالجدول اليوم كاملاً مثل ما هو (+3 نقاط)</option>
+          <option value="half">🟡 اشتغلت نص نص (+1 نقطة)</option>
+          <option value="none">🔴 ما التزمت أبداً (تصفير السلسلة!)</option>
+        </select>
+        <button class="btn-primary full" onclick="saveDailyCommitment()">حفظ تقييم اليوم</button>
+        <button class="btn-outline full" onclick="showWeeklyEvaluation()" style="width:100%;">📊 التقييم الأسبوعي الخماسي</button>
+        <div id="reportBox" class="reply-box" style="display:none; margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>إضافة مادة أو امتحان</h3>
+        <input type="text" id="subName" placeholder="اسم المادة">
+        <select id="subPriority">
+          <option value="red">🔴 أحمر: أولوية قصوى (ضعيفة بها / امتحان قريب)</option>
+          <option value="yellow">🟡 أصفر: مهمة جداً</option>
+          <option value="green">🟢 أخضر: متوسطة</option>
+          <option value="blue">🔵 أزرق: مراجعة عامة</option>
+          <option value="purple">🟣 بنفسجي: خفيفة</option>
+        </select>
+        <div class="row"><input type="number" id="subPages" placeholder="عدد الصفحات" min="1"><input type="date" id="subExamDate"></div>
+        <button class="btn-primary full" onclick="addSubject()">+ إضافة المادة</button>
+        <div id="subjectsList"></div>
+      </div>
+
+      <div class="card">
+        <h3>توليد الجدول (أيام عادية أو عطلة)</h3>
+        <select id="dayType"><option value="normal">📚 جدول أيام الدراسة العادية</option><option value="holiday">🌴 جدول أيام العطلة</option></select>
+        <div class="row"><div style="flex:1"><small>الاستيقاظ:</small><input type="time" id="wakeTime" value="07:00"></div><div style="flex:1"><small>النوم:</small><input type="time" id="sleepTime" value="23:00"></div></div>
+        <div class="row"><div style="flex:1"><small>ساعات الراحة:</small><input type="number" id="restHours" value="3" min="1" max="10"></div><div style="flex:1"><small>عدد الأيام:</small><input type="number" id="planDays" value="7" min="1" max="30"></div></div>
+        <button class="btn-primary full" onclick="generateStudyPlan()">✨ اقترح الجدول الآن</button>
+        <div id="generatedSchedule"></div>
+      </div>
+    </section>
+
+    <section id="study-hw" class="section">
+      <div class="card">
+        <h3>إضافة واجب وموعد تسليمه</h3>
+        <input type="text" id="hwTitle" placeholder="اسم الواجب">
+        <small>آخر موعد للتسليم:</small>
+        <input type="datetime-local" id="hwDeadline">
+        <button class="btn-primary full" onclick="addHomework()">+ إضافة الواجب</button>
+      </div>
+      <div class="card"><h3>سجل الواجبات (محفوظ للأبد)</h3><div id="homeworkList"></div></div>
+    </section>
+
+    <section id="study-quiz" class="section">
+      <div class="card">
+        <h3>أضيفي سؤالاً وجوابه لبنك الأسئلة</h3>
+        <input type="text" id="qText" placeholder="السؤال...">
+        <textarea id="qAnswer" rows="2" placeholder="الإجابة النموذجية..."></textarea>
+        <input type="text" id="qKeywords" placeholder="كلمات مفتاحية للتصحيح (مفصولة بفاصلة)">
+        <button class="btn-primary full" onclick="addBankQuestion()">+ حفظ السؤال</button>
+      </div>
+      <div class="card">
+        <h3>بدء اختبار عشوائي</h3>
+        <div class="row"><input type="number" id="quizCount" value="5" min="1" max="50"><button class="btn-primary" onclick="startRandomQuiz()" style="flex:1;">🎲 ابدأ الاختبار</button></div>
+        <div id="quizPlayArea" style="display:none; margin-top:10px;">
+          <div class="reply-box" id="currentQBox" style="font-weight:bold; margin-bottom:8px;"></div>
+          <textarea id="userQInput" rows="2" placeholder="إجابتكِ..."></textarea>
+          <button class="btn-primary full" onclick="checkCurrentAnswer()">تصحيح الإجابة</button>
+          <div id="answerFeedback" class="reply-box" style="display:none; margin-top:8px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="study-focus" class="section">
+      <div class="lock-banner" id="lockBanner">🔒 وضع التركيز مُفعّل! لا يمكنكِ الخروج حتى ينتهي المؤقت.</div>
+      <div class="card">
+        <h3 id="focusSubjectTitle">غرفة المؤقت المغلقة</h3>
+        <div class="timer-display" id="timerDisplay">45:00</div>
+        <div class="row" style="justify-content:center; margin-bottom:10px;" id="timeAdjustBtns">
+          <button class="btn-outline" onclick="adjustTimer(-15)">- 15 دقيقة</button>
+          <button class="btn-outline" onclick="adjustTimer(15)">+ 15 دقيقة</button>
+        </div>
+        <button class="btn-primary full" id="startFocusBtn" onclick="startFocusLock()">🔒 ابدأ المؤقت وأقفل التطبيق</button>
+      </div>
+      <div class="card"><h3>📖 قارئ الصور والـ PDF</h3><input type="file" id="studyFileInput" accept="image/*,application/pdf" onchange="loadStudyFile(event)"><div id="fileViewer" class="media-viewer"></div></div>
+      <div class="card">
+        <h3>🎬 يوتيوب المقيّد (قناتيكِ فقط)</h3>
+        <div class="row"><input type="text" id="ch1Input" placeholder="رابط القناة 1"><input type="text" id="ch2Input" placeholder="رابط القناة 2"></div>
+        <button class="btn-outline full" onclick="saveChannels()" style="width:100%; margin-bottom:8px;">حفظ القناتين</button>
+        <div class="input-group"><input type="text" id="ytVideoUrl" placeholder="رابط فيديو الدرس..."><button class="btn-primary" onclick="playRestrictedVideo()">تشغيل</button></div>
+        <div id="ytViewer" class="media-viewer"></div>
+      </div>
+    </section>
+
+    <section id="study-shop" class="section">
+      <div class="card">
+        <h3>متجر المكافآت والألقاب</h3>
+        <div class="item-row"><div><strong>⏸️ استراحة 15 دقيقة (3 مرات أسبوعياً)</strong><br><small class="num">المتبقي: <span id="breaksLeft">3</span> (السعر: 15 نقطة)</small></div><button class="btn-primary" style="margin:0;" onclick="buyExtraBreak()">شراء</button></div>
+        <div class="item-row"><div><strong>🌟 تفعيل استراحة اليوم (15 دقيقة يومياً)</strong></div><button class="btn-outline" onclick="useDailyBreak()">تفعيل اليوم</button></div>
+        <div class="item-row"><div><strong>🛡️ درع حماية من نسيان واجب واحد</strong><br><small class="num">الرصيد: <span id="shieldsCount">0</span> (السعر: 25 نقطة)</small></div><button class="btn-primary" style="margin:0;" onclick="buyShield()">شراء</button></div>
+        <div class="item-row"><div><strong>👑 لقب: ملكة الانضباط</strong><br><small class="num">السعر: 30 نقطة</small></div><button class="btn-outline" onclick="buyTitle('ملكة الانضباط 👑', 30)">شراء</button></div>
+        <div class="item-row"><div><strong>💎 لقب: أسطورة التركيز</strong><br><small class="num">السعر: 50 نقطة</small></div><button class="btn-outline" onclick="buyTitle('أسطورة التركيز 💎', 50)">شراء</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+<script>
+  let isFocusLocked = false;
+  function openApp(appName) {
+    if (isFocusLocked) { alert('🔒 لا يمكنكِ الخروج حتى ينتهي مؤقت الدراسة!'); return; }
+    document.querySelectorAll('.view').forEach(function(v) { v.classList.remove('active'); });
+    document.getElementById('view-' + appName).classList.add('active');
+  }
+  function showTab(appPrefix, tabId, btnElement) {
+    if (isFocusLocked) { alert('🔒 الشاشة مقفلة على غرفة التركيز!'); return; }
+    const container = document.getElementById('view-' + appPrefix);
+    container.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active'); });
+    container.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+    document.getElementById(tabId).classList.add('active');
+    if (btnElement) btnElement.classList.add('active');
+  }
+
+  let products = JSON.parse(localStorage.getItem('orchid_products')) || [];
+  let orders = JSON.parse(localStorage.getItem('orchid_orders')) || [];
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('orderDate').value = today;
+
+  function saveWorkData() {
+    localStorage.setItem('orchid_products', JSON.stringify(products));
+    localStorage.setItem('orchid_orders', JSON.stringify(orders));
+    renderWork();
+  }
+  function addProduct() {
+    const name = document.getElementById('prodName').value.trim();
+    const buy = parseFloat(document.getElementById('buyPrice').value);
+    const sell = parseFloat(document.getElementById('sellPrice').value);
+    const stock = parseInt(document.getElementById('prodStock').value);
+    if (!name || isNaN(buy) || isNaN(sell) || isNaN(stock)) return;
+    products.push({ id: Date.now(), name: name, buy: buy, sell: sell, stock: stock });
+    document.getElementById('prodName').value = '';
+    document.getElementById('buyPrice').value = '';
+    document.getElementById('sellPrice').value = '';
+    document.getElementById('prodStock').value = '';
+    saveWorkData();
+  }
+  function toggleProdMenu(id, e) {
+    e.stopPropagation();
+    const m = document.getElementById('menu-' + id);
+    const open = m.style.display === 'block';
+    document.querySelectorAll('.dots-menu').forEach(function(x) { x.style.display = 'none'; });
+    m.style.display = open ? 'none' : 'block';
+  }
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.dots-menu').forEach(function(x) { x.style.display = 'none'; });
+  });
+  function editProductName(id) {
+    const p = products.find(function(x) { return x.id === id; });
+    if (!p) return;
+    const v = prompt('الاسم الجديد:', p.name);
+    if (v && v.trim()) { p.name = v.trim(); saveWorkData(); }
+  }
+  function editProductStock(id) {
+    const p = products.find(function(x) { return x.id === id; });
+    if (!p) return;
+    const v = prompt('الكمية الجديدة:', p.stock);
+    if (v !== null && !isNaN(parseInt(v))) { p.stock = parseInt(v); saveWorkData(); }
+  }
+  function deleteProduct(id) {
+    if (confirm('حذف المنتج نهائياً؟')) {
+      products = products.filter(function(x) { return x.id !== id; });
+      saveWorkData();
+    }
+  }
+  function addOrder() {
+    const custName = document.getElementById('custName').value.trim();
+    const prodId = parseInt(document.getElementById('orderProduct').value);
+    const qty = parseInt(document.getElementById('orderQty').value);
+    const date = document.getElementById('orderDate').value;
+    const p = products.find(function(x) { return x.id === prodId; });
+    if (!custName || !p || isNaN(qty) || qty < 1 || p.stock < qty) return;
+    p.stock -= qty;
+    orders.unshift({ date: date, custName: custName, prodName: p.name, qty: qty, totalPrice: p.sell * qty, profit: (p.sell - p.buy) * qty });
+    document.getElementById('custName').value = '';
+    saveWorkData();
+  }
+  function askOrchid() {
+    const q = document.getElementById('chatInput').value.trim();
+    let found = [], sum = 0;
+    products.forEach(function(p) { if (q.includes(p.name)) { found.push('• ' + p.name + ': ' + p.sell); sum += p.sell; } });
+    document.getElementById('chatReply').innerText = found.length ? 'الأسعار:\n' + found.join('\n') + '\nالمجموع: ' + sum : 'غير موجود.';
+    document.getElementById('copyBtn').style.display = found.length ? 'block' : 'none';
+  }
+  function copyReply() {
+    navigator.clipboard.writeText(document.getElementById('chatReply').innerText);
+    alert('تم النسخ');
+  }
+  function renderWork() {
+    const list = document.getElementById('productsList');
+    const select = document.getElementById('orderProduct');
+    list.innerHTML = '';
+    select.innerHTML = '<option value="">-- اختر المنتج --</option>';
+    products.forEach(function(p) {
+      list.innerHTML += '<div class="item-row"><div><strong>' + p.name + '</strong> <small class="num">(' + p.sell + ')</small></div><div style="display:flex;align-items:center;gap:6px;"><span class="badge num">المخزون: ' + p.stock + '</span><button class="dots-btn" onclick="toggleProdMenu(' + p.id + ',event)">⋮</button><div class="dots-menu" id="menu-' + p.id + '"><button onclick="editProductName(' + p.id + ')">✏️ تغيير الاسم</button><button onclick="editProductStock(' + p.id + ')">📦 تعديل الكمية</button><button style="color:#dc2626;" onclick="deleteProduct(' + p.id + ')">🗑️ حذف</button></div></div></div>';
+      select.innerHTML += '<option value="' + p.id + '">' + p.name + '</option>';
+    });
+    const tbody = document.getElementById('ordersTable');
+    tbody.innerHTML = '';
+    let tp = 0;
+    orders.forEach(function(o) {
+      tp += o.profit;
+      tbody.innerHTML += '<tr><td>' + o.date.slice(5) + '</td><td>' + o.custName + '</td><td>' + o.prodName + '</td><td>' + o.totalPrice + '</td><td style="color:green">+' + o.profit + '</td></tr>';
+    });
+    document.getElementById('totalProfit').innerText = tp;
+  }
+  let gamify = JSON.parse(localStorage.getItem('orchid_gamify')) || { points: 0, streak: 0, shields: 0, weeklyBreaks: 3, ownedBreaks: 0, lastBreakDate: '', title: 'طالبة مجتهدة ✨' };
+  let homeworks = JSON.parse(localStorage.getItem('orchid_hw')) || [];
+  let commitments = JSON.parse(localStorage.getItem('orchid_commitments')) || {};
+  let subjects = JSON.parse(localStorage.getItem('orchid_subjects')) || [];
+  let qBank = JSON.parse(localStorage.getItem('orchid_qbank')) || [];
+
+  function saveGamify() {
+    localStorage.setItem('orchid_gamify', JSON.stringify(gamify));
+    document.getElementById('studyPoints').innerText = gamify.points;
+    document.getElementById('studyStreak').innerText = gamify.streak;
+    document.getElementById('shieldsCount').innerText = gamify.shields;
+    document.getElementById('breaksLeft').innerText = gamify.weeklyBreaks + ' (مملوك: ' + (gamify.ownedBreaks || 0) + ')';
+    document.getElementById('activeTitleBadge').innerText = 'اللقب الحالي: ' + gamify.title;
+  }
+  function buyExtraBreak() {
+    if (gamify.weeklyBreaks <= 0) { alert('استنفدتِ 3 استراحات هذا الأسبوع!'); return; }
+    if (gamify.points < 15) { alert('تحتاجين 15 نقطة!'); return; }
+    gamify.points -= 15; gamify.weeklyBreaks -= 1; gamify.ownedBreaks = (gamify.ownedBreaks || 0) + 1;
+    saveGamify(); alert('تم شراء 15 دقيقة راحة!');
+  }
+  function useDailyBreak() {
+    if (!gamify.ownedBreaks) { alert('لا تملكين استراحات.'); return; }
+    if (gamify.lastBreakDate === today) { alert('استخدمتِ ربع ساعة اليوم!'); return; }
+    gamify.ownedBreaks -= 1; gamify.lastBreakDate = today;
+    saveGamify(); alert('⏸️ تم تفعيل ربع ساعة راحة لليوم!');
+  }
+  function buyShield() {
+    if (gamify.points < 25) { alert('تحتاجين 25 نقطة!'); return; }
+    gamify.points -= 25; gamify.shields += 1;
+    saveGamify(); alert('🛡️ تم شراء الدرع!');
+  }
+  function buyTitle(t, c) {
+    if (gamify.points < c) { alert('نقاطكِ غير كافية!'); return; }
+    gamify.points -= c; gamify.title = t;
+    saveGamify(); alert('👑 مبارك اللقب!');
+  }
+
+  const prioColors = { red: '#ef4444', yellow: '#eab308', green: '#22c55e', blue: '#3b82f6', purple: '#a855f7' };
+  const prioWeights = { red: 5, yellow: 4, green: 3, blue: 2, purple: 1 };
+
+  function saveSubjects() {
+    localStorage.setItem('orchid_subjects', JSON.stringify(subjects));
+    renderSubjects();
+  }
+  function addSubject() {
+    const name = document.getElementById('subName').value.trim();
+    const priority = document.getElementById('subPriority').value;
+    const pages = parseInt(document.getElementById('subPages').value) || 0;
+    const examDate = document.getElementById('subExamDate').value;
+    if (!name) { alert('يرجى إدخال اسم المادة!'); return; }
+    subjects.push({ id: Date.now(), name: name, priority: priority, pages: pages, examDate: examDate });
+    document.getElementById('subName').value = '';
+    document.getElementById('subPages').value = '';
+    document.getElementById('subExamDate').value = '';
+    saveSubjects();
+  }
+  function toggleSubMenu(id, e) {
+    e.stopPropagation();
+    const m = document.getElementById('sub-menu-' + id);
+    const open = m.style.display === 'block';
+    document.querySelectorAll('.dots-menu').forEach(function(x) { x.style.display = 'none'; });
+    m.style.display = open ? 'none' : 'block';
+  }
+  function editSubjectName(id) {
+    const s = subjects.find(function(x) { return x.id === id; });
+    if (!s) return;
+    const v = prompt('اسم المادة الجديد:', s.name);
+    if (v && v.trim()) { s.name = v.trim(); saveSubjects(); }
+  }
+  function editSubjectDate(id) {
+    const s = subjects.find(function(x) { return x.id === id; });
+    if (!s) return;
+    const v = prompt('تاريخ الامتحان الجديد (YYYY-MM-DD):', s.examDate || today);
+    if (v !== null) { s.examDate = v.trim(); saveSubjects(); }
+  }
+  function deleteSubject(id) {
+    if (confirm('حذف المادة نهائياً؟')) {
+      subjects = subjects.filter(function(x) { return x.id !== id; });
+      saveSubjects();
+    }
+  }
+  function renderSubjects() {
+    const list = document.getElementById('subjectsList');
+    list.innerHTML = '';
+    subjects.forEach(function(s) {
+      const color = prioColors[s.priority] || '#7c4d8b';
+      const dateText = s.examDate ? '📅 ' + s.examDate : 'بدون تاريخ';
+      const pagesText = s.pages ? ' • ' + s.pages + ' ص' : '';
+      list.innerHTML += '<div class="item-row"><div><span class="prio-dot" style="background:' + color + '"></span><strong>' + s.name + '</strong><br><small class="num" style="color:var(--muted);">' + dateText + pagesText + '</small></div><div style="display:flex;align-items:center;"><button class="dots-btn" onclick="toggleSubMenu(' + s.id + ',event)">⋮</button><div class="dots-menu" id="sub-menu-' + s.id + '"><button onclick="editSubjectName(' + s.id + ')">✏️ تعديل الاسم</button><button onclick="editSubjectDate(' + s.id + ')">📅 تعديل التاريخ</button><button style="color:#dc2626;" onclick="deleteSubject(' + s.id + ')">🗑️ حذف</button></div></div></div>';
+    });
+  }
+
+  function generateStudyPlan() {
+    if (!subjects.length) { alert('أضيفي مادة واحدة على الأقل أولاً!'); return; }
+    const dayType = document.getElementById('dayType').value;
+    const wake = document.getElementById('wakeTime').value;
+    const sleep = document.getElementById('sleepTime').value;
+    const restH = parseInt(document.getElementById('restHours').value) || 3;
+    const days = parseInt(document.getElementById('planDays').value) || 7;
+
+    const wakeMins = parseInt(wake.split(':')[0]) * 60 + parseInt(wake.split(':')[1]);
+    let sleepMins = parseInt(sleep.split(':')[0]) * 60 + parseInt(sleep.split(':')[1]);
+    if (sleepMins <= wakeMins) sleepMins += 24 * 60;
+
+    const schoolMins = dayType === 'normal' ? 360 : 0;
+    const availableMins = Math.max(60, (sleepMins - wakeMins) - (restH * 60) - schoolMins);
+    const dailyStudyHours = (availableMins / 60).toFixed(1);
+
+    const sorted = [...subjects].sort(function(a, b) {
+      const dateA = a.examDate ? new Date(a.examDate).getTime() : Infinity;
+      const dateB = b.examDate ? new Date(b.examDate).getTime() : Infinity;
+      if (dateA !== dateB) return dateA - dateB;
+      return (prioWeights[b.priority] || 0) - (prioWeights[a.priority] || 0);
+    });
+
+    const totalWeight = sorted.reduce(function(sum, s) { return sum + (prioWeights[s.priority] || 1); }, 0);
+    let html = '<div class="reply-box" style="margin-top:10px;"><strong>✨ خطتكِ المقترحة (' + days + ' أيام):</strong>\n';
+    html += 'متاح للدراسة يومياً: ' + dailyStudyHours + ' ساعة\n\n';
+    sorted.forEach(function(s) {
+      const shareMins = Math.round(((prioWeights[s.priority] || 1) / totalWeight) * availableMins);
+      const pagesPerDay = s.pages ? ' (~' + Math.max(1, Math.ceil(s.pages / days)) + ' صفحة/يوم)' : '';
+      html += '• ' + s.name + ': ' + shareMins + ' دقيقة يومياً' + pagesPerDay + '\n';
+    });
+    html += '</div>';
+    document.getElementById('generatedSchedule').innerHTML = html;
+  }
+  function saveDailyCommitment() {
+    const val = document.getElementById('todayCommitment').value;
+    if (commitments[today]) { alert('تم تسجيل تقييم اليوم مسبقاً!'); return; }
+    commitments[today] = val;
+    localStorage.setItem('orchid_commitments', JSON.stringify(commitments));
+    if (val === 'full') { gamify.points += 3; gamify.streak += 1; alert('رائع! +3 نقاط واستمرت السلسلة 🔥'); }
+    else if (val === 'half') { gamify.points += 1; gamify.streak += 1; alert('جيد! +1 نقطة 👍'); }
+    else { gamify.streak = 0; alert('تم تصفير السلسلة، ابدئي من جديد غداً 💪'); }
+    saveGamify();
+  }
+  function showWeeklyEvaluation() {
+    const vals = Object.values(commitments).slice(-7);
+    const box = document.getElementById('reportBox');
+    box.style.display = 'block';
+    if (!vals.length) { box.innerText = 'لا توجد بيانات كافية للتقييم الأسبوعي بعد.'; return; }
+    let score = 0;
+    vals.forEach(function(v) { if (v === 'full') score += 5; else if (v === 'half') score += 3; else score += 1; });
+    const avg = (score / vals.length).toFixed(1);
+    box.innerText = '📊 تقييمكِ الأسبوعي: ' + avg + ' / 5\nعدد الأيام المسجلة: ' + vals.length + ' أيام.';
+  }
+
+  function saveHomeworks() { localStorage.setItem('orchid_hw', JSON.stringify(homeworks)); renderHomeworks(); }
+  function addHomework() {
+    const t = document.getElementById('hwTitle').value.trim();
+    const d = document.getElementById('hwDeadline').value;
+    if (!t || !d) return;
+    homeworks.unshift({ id: Date.now(), title: t, deadline: d, done: false, penalized: false });
+    document.getElementById('hwTitle').value = '';
+    document.getElementById('hwDeadline').value = '';
+    saveHomeworks();
+  }
+  function toggleHomework(id) {
+    const h = homeworks.find(function(x) { return x.id === id; });
+    if (!h) return;
+    h.done = !h.done;
+    if (h.done) { gamify.points += 2; saveGamify(); }
+    saveHomeworks();
+  }
+  function renderHomeworks() {
+    const list = document.getElementById('homeworkList');
+    list.innerHTML = '';
+    const now = new Date();
+    homeworks.forEach(function(h) {
+      const isLate = !h.done && new Date(h.deadline) < now;
+      if (isLate && !h.penalized) {
+        h.penalized = true;
+        if (gamify.shields > 0) { gamify.shields -= 1; alert('🛡️ حماكِ الدرع من خصم نقاط الواجب المتأخر: ' + h.title); }
+        else { gamify.points = Math.max(0, gamify.points - 3); }
+        localStorage.setItem('orchid_hw', JSON.stringify(homeworks));
+        saveGamify();
+      }
+      const badge = h.done ? '<span class="status-done">مُنجز ✓</span>' : (isLate ? '<span class="status-late">متأخر!</span>' : '<small class="num">' + h.deadline.replace('T', ' ') + '</small>');
+      list.innerHTML += '<div class="item-row" onclick="toggleHomework(' + h.id + ')" style="cursor:pointer;"><div><strong>' + h.title + '</strong></div>' + badge + '</div>';
+    });
+  }
+
+  let quizPool = [], currentQIdx = 0;
+  function addBankQuestion() {
+    const q = document.getElementById('qText').value.trim();
+    const a = document.getElementById('qAnswer').value.trim();
+    const k = document.getElementById('qKeywords').value.trim();
+    if (!q || !a) return;
+    qBank.push({ q: q, a: a, keywords: k ? k.split(',').map(function(x) { return x.trim(); }) : [] });
+    localStorage.setItem('orchid_qbank', JSON.stringify(qBank));
+    document.getElementById('qText').value = '';
+    document.getElementById('qAnswer').value = '';
+    document.getElementById('qKeywords').value = '';
+    alert('تم حفظ السؤال في البنك! (الإجمالي: ' + qBank.length + ')');
+  }
+  function startRandomQuiz() {
+    if (!qBank.length) { alert('أضيفي أسئلة لبنك الأسئلة أولاً!'); return; }
+    const count = Math.min(qBank.length, parseInt(document.getElementById('quizCount').value) || 5);
+    quizPool = [...qBank].sort(function() { return 0.5 - Math.random(); }).slice(0, count);
+    currentQIdx = 0;
+    document.getElementById('quizPlayArea').style.display = 'block';
+    showCurrentQuestion();
+  }
+  function showCurrentQuestion() {
+    document.getElementById('answerFeedback').style.display = 'none';
+    document.getElementById('userQInput').value = '';
+    document.getElementById('currentQBox').innerText = 'سؤال ' + (currentQIdx + 1) + ' من ' + quizPool.length + ':\n' + quizPool[currentQIdx].q;
+  }
+  function checkCurrentAnswer() {
+    const item = quizPool[currentQIdx];
+    const userAns = document.getElementById('userQInput').value.trim();
+    const fb = document.getElementById('answerFeedback');
+    fb.style.display = 'block';
+    let matched = item.keywords.length === 0 || item.keywords.some(function(kw) { return kw && userAns.includes(kw); });
+    if (matched && userAns) { gamify.points += 1; saveGamify(); }
+    fb.innerText = (matched && userAns ? '✅ إجابة صحيحة! (+1 نقطة)\n' : '💡 راجعي الإجابة النموذجية:\n') + item.a;
+    if (currentQIdx + 1 < quizPool.length) {
+      currentQIdx++;
+      setTimeout(showCurrentQuestion, 2500);
+    }
+  }
+
+  let timerMins = 45, timerSecs = 0, timerInterval = null;
+  function updateTimerDisplay() {
+    document.getElementById('timerDisplay').innerText = String(timerMins).padStart(2, '0') + ':' + String(timerSecs).padStart(2, '0');
+  }
+  function adjustTimer(delta) {
+    if (isFocusLocked) return;
+    timerMins = Math.max(15, Math.min(180, timerMins + delta));
+    timerSecs = 0;
+    updateTimerDisplay();
+  }
+  function startFocusLock() {
+    if (isFocusLocked) return;
+    isFocusLocked = true;
+    document.getElementById('lockBanner').style.display = 'block';
+    document.getElementById('timeAdjustBtns').style.display = 'none';
+    document.getElementById('startFocusBtn').style.display = 'none';
+    timerInterval = setInterval(function() {
+      if (timerSecs === 0) {
+        if (timerMins === 0) {
+          clearInterval(timerInterval);
+          isFocusLocked = false;
+          document.getElementById('lockBanner').style.display = 'none';
+          document.getElementById('timeAdjustBtns').style.display = 'flex';
+          document.getElementById('startFocusBtn').style.display = 'block';
+          gamify.points += 5; saveGamify();
+          timerMins = 45; updateTimerDisplay();
+          alert('🎉 أحسنتِ! انتهت جلسة التركيز وحصلتِ على +5 نقاط.');
+          return;
+        }
+        timerMins--; timerSecs = 59;
+      } else { timerSecs--; }
+      updateTimerDisplay();
+    }, 1000);
+  }
+  function loadStudyFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const viewer = document.getElementById('fileViewer');
+    viewer.innerHTML = file.type.startsWith('image/') ? '<img src="' + url + '">' : '<iframe src="' + url + '"></iframe>';
+  }
+  function saveChannels() {
+    localStorage.setItem('orchid_yt_ch1', document.getElementById('ch1Input').value.trim());
+    localStorage.setItem('orchid_yt_ch2', document.getElementById('ch2Input').value.trim());
+    alert('تم حفظ القناتين المسموح بهما!');
+  }
+  function playRestrictedVideo() {
+    const url = document.getElementById('ytVideoUrl').value.trim();
+    const match = url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+    if (!match) { alert('رابط فيديو غير صالح!'); return; }
+    document.getElementById('ytViewer').innerHTML = '<iframe src="https://youtube.com' + match[1] + '" allowfullscreen></iframe>';
+  }
+
+  renderWork();
+  saveGamify();
+  renderSubjects();
+  renderHomeworks();
+  document.getElementById('ch1Input').value = localStorage.getItem('orchid_yt_ch1') || '';
+  document.getElementById('ch2Input').value = localStorage.getItem('orchid_yt_ch2') || '';
+</script>
+</body>
+</html>
