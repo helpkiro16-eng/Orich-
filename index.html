@@ -230,7 +230,10 @@
       <div class="card"><h3>📖 قارئ الصور والـ PDF</h3><input type="file" id="studyFileInput" accept="image/*,application/pdf" onchange="loadStudyFile(event)"><div id="fileViewer" class="media-viewer"></div></div>
       <div class="card">
         <h3>🎬 يوتيوب المقيّد (قناتيكِ فقط)</h3>
-        <div class="row"><input type="text" id="ch1Input" placeholder="رابط القناة 1"><input type="text" id="ch2Input" placeholder="رابط القناة 2"></div>
+        <div class="row">
+          <input type="text" id="ch1Input" placeholder="رابط القناة 1" onclick="openChannelDirect(this)" style="cursor:pointer;">
+          <input type="text" id="ch2Input" placeholder="رابط القناة 2" onclick="openChannelDirect(this)" style="cursor:pointer;">
+        </div>
         <button class="btn-outline full" onclick="saveChannels()" style="width:100%; margin-bottom:8px;">حفظ القناتين</button>
         <div class="input-group"><input type="text" id="ytVideoUrl" placeholder="رابط فيديو الدرس..."><button class="btn-primary" onclick="playRestrictedVideo()">تشغيل</button></div>
         <div id="ytViewer" class="media-viewer"></div>
@@ -249,7 +252,6 @@
     </section>
   </div>
 </div>
-
 <script>
   let isFocusLocked = false;
   function openApp(appName) {
@@ -633,6 +635,13 @@
     const url = URL.createObjectURL(file);
     const viewer = document.getElementById('fileViewer');
     viewer.innerHTML = file.type.includes('pdf') ? '<iframe src="' + url + '"></iframe>' : '<img src="' + url + '">';
+  }
+
+  function openChannelDirect(el) {
+    const url = el.value.trim();
+    if (url && (url.includes('youtube.com') || url.includes('youtu.be') || url.startsWith('http'))) {
+      window.open(url.startsWith('http') ? url : 'https://' + url, '_blank');
+    }
   }
 
   function saveChannels() {
