@@ -214,7 +214,17 @@
         <div id="friendScheduleInputs" style="display:none; background:#fcf7fe; padding:10px; border-radius:14px; border:1px solid #eadfeb; margin-bottom:10px;">
           <div class="row"><div style="flex:1"><small>الاستيقاظ:</small><input type="time" id="fWake" value="06:30"></div><div style="flex:1"><small>عدد الأيام:</small><input type="number" id="fDays" value="7" min="1" max="30"></div></div>
           <div id="fSchoolRow" class="row"><div style="flex:1"><small>بداية المدرسة:</small><input type="time" id="fSchoolStart" value="08:00"></div><div style="flex:1"><small>العودة للمنزل:</small><input type="time" id="fSchoolEnd" value="14:00"></div></div>
-          <div class="row"><div style="flex:1"><small>حصص إضافية (من):</small><input type="time" id="fExtraStart"></div><div style="flex:1"><small>حصص إضافية (إلى):</small><input type="time" id="fExtraEnd"></div></div>
+          
+          <div style="background:white; padding:8px; border-radius:10px; border:1px solid #eadfeb; margin-bottom:9px;">
+            <small style="font-weight:bold; color:var(--primary);">📚 الحصص الإضافية (يمكنكِ إضافة أي عدد):</small>
+            <div class="row" style="margin-top:4px;">
+              <div style="flex:1"><small>من:</small><input type="time" id="fExtraStart"></div>
+              <div style="flex:1"><small>إلى:</small><input type="time" id="fExtraEnd"></div>
+            </div>
+            <button type="button" class="btn-outline" style="width:100%; font-size:13px;" onclick="addFriendExtraClass()">+ إضافة هذه الحصة</button>
+            <div id="friendExtraList" style="margin-top:6px;"></div>
+          </div>
+
           <div class="row">
             <div style="flex:1"><small>القيلولة:</small>
               <select id="fNap">
@@ -565,6 +575,29 @@
     return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ampm;
   }
 
+  let friendExtraClasses = [];
+  function addFriendExtraClass() {
+    const s = timeToMins(document.getElementById('fExtraStart').value);
+    const e = timeToMins(document.getElementById('fExtraEnd').value);
+    if (s === null || e === null || e <= s) { alert('حددي وقت بداية ونهاية صحيح للحصة!'); return; }
+    friendExtraClasses.push({ start: s, end: e });
+    friendExtraClasses.sort(function(a, b) { return a.start - b.start; });
+    document.getElementById('fExtraStart').value = '';
+    document.getElementById('fExtraEnd').value = '';
+    renderFriendExtraClasses();
+  }
+
+  function removeFriendExtraClass(idx) {
+    friendExtraClasses.splice(idx, 1);
+    renderFriendExtraClasses();
+  }
+
+  function renderFriendExtraClasses() {
+    document.getElementById('friendExtraList').innerHTML = friendExtraClasses.map(function(c, idx) {
+      return '<div class="item-row" style="padding:5px 0; font-size:13px;"><span>📚 حصة ' + (idx + 1) + ': <strong class="num">' + fmtTime(c.start) + ' - ' + fmtTime(c.end) + '</strong></span><button type="button" class="btn-outline" style="padding:1px 7px; color:#dc2626; border-color:#dc2626;" onclick="removeFriendExtraClass(' + idx + ')">✕</button></div>';
+    }).join('');
+  }
+
   function toggleFriendOptions() {
     const dt = document.getElementById('dayType').value;
     const isFriend = dt.startsWith('friend');
@@ -660,8 +693,6 @@
         let napMins = parseInt(document.getElementById('fNap').value) || 0;
         let meals = Math.min(3, Math.max(1, parseInt(document.getElementById('fMeals').value) || 2));
         let momMins = Math.min(120, Math.max(0, Math.round((parseFloat(document.getElementById('fMomHelp').value) || 0) * 60)));
-        let exStart = timeToMins(document.getElementById('fExtraStart').value);
-        let exEnd = timeToMins(document.getElementById('fExtraEnd').value);
 
         if (dayType === 'friend_normal') {
           let scStart = timeToMins(document.getElementById('fSchoolStart').value) || 480;
@@ -672,14 +703,22 @@
         }
         if (meals >= 1) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 45), task: '🍽️ الوجبة الأولى' }); cur += 45; }
         if (napMins > 0) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + napMins), task: '😴 قيلولة (' + napMins + ' دقيقة)' }); cur += napMins; }
-        if (exStart !== null && exEnd !== null && exEnd > exStart) {
-          if (exStart > cur) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(exStart), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); }
-          else { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 75), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); }
-          rows.push({ t: fmtTime(exStart) + ' - ' + fmtTime(exEnd), task: '📚 حصص دراسية إضافية' });
-          cur = Math.max(cur + 75, exEnd);
+
+        if (friendExtraClasses.length > 0) {
+          friendExtraClasses.forEach(function(c, idx) {
+            if (idx === 0 && c.start > cur) {
+              rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(c.start), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' });
+            }
+            rows.push({ t: fmtTime(c.start) + ' - ' + fmtTime(c.end), task: '📚 حصة إضافية (' + (idx + 1) + ')' });
+            cur = Math.max(cur, c.end);
+          });
+          if (friendExtraClasses[0].start <= (timeToMins(document.getElementById('fSchoolEnd').value) || 840) + 45 + napMins) {
+            rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); cur += 90;
+          }
         } else {
           rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i1].name + ' - ' + p1 + ' صفحة' }); cur += 90;
         }
+
         if (meals >= 2) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 45), task: '🍽️ الوجبة الثانية' }); cur += 45; }
         if (momMins > 0) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + momMins), task: '💐 مساعدة والدتها' }); cur += momMins; }
         if (sorted.length > 1) { rows.push({ t: fmtTime(cur) + ' - ' + fmtTime(cur + 90), task: '📖 دراسة ' + sorted[i2].name + ' - ' + p2 + ' صفحة' }); cur += 90; }
